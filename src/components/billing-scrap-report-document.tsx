@@ -46,15 +46,16 @@ export function BillingScrapReportDocument({
         </div>
         <p className="max-w-[30rem] text-right text-xs text-neutral-600">
           Read-only report. Completed DC work value uses Sent Qty × current Rate List rate.
-          Invoice totals are actual issued bills. Scrap value uses recorded weights and the latest
-          approved rate for each DC date, with the saved rate used when no approval covers that date.
+          Invoice totals are actual issued bills. Recorded DCs use the active master weight when
+          available. Archived entries use their saved weights. Scrap value uses the latest approved
+          rate for each DC date, with the saved rate used when no approval covers that date.
         </p>
       </header>
 
       <section aria-label="Period totals" className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
         <Summary label="Completed DCs" value={qty(report.completedDcs)} />
         <Summary label="DC work value" value={money(report.totalDcValue)} />
-        <Summary label="Recorded scrap" value={kilograms(report.recordedScrapMg)} />
+        <Summary label="Scrap weight" value={kilograms(report.recordedScrapMg)} />
         <Summary
           label="Scrap value"
           value={report.scrapValuePaise === null ? "—" : formatRupeesFromPaise(report.scrapValuePaise)}
@@ -67,7 +68,7 @@ export function BillingScrapReportDocument({
           <h2 className="text-sm font-bold">MS</h2>
           <p className="mb-2 text-xs text-neutral-600">Includes A105 and WCB</p>
           <div className="grid grid-cols-2 gap-2">
-            <Summary label="Recorded weight" value={kilograms(report.scrapByMaterial.ms.totalScrapMg)} />
+            <Summary label="Scrap weight" value={kilograms(report.scrapByMaterial.ms.totalScrapMg)} />
             <Summary
               label="Scrap value"
               value={report.scrapByMaterial.ms.valuePaise === null ? "—" : formatRupeesFromPaise(report.scrapByMaterial.ms.valuePaise)}
@@ -78,7 +79,7 @@ export function BillingScrapReportDocument({
           <h2 className="text-sm font-bold">Cf8m</h2>
           <p className="mb-2 text-xs text-neutral-600">Recorded scrap</p>
           <div className="grid grid-cols-2 gap-2">
-            <Summary label="Recorded weight" value={kilograms(report.scrapByMaterial.cf8m.totalScrapMg)} />
+            <Summary label="Scrap weight" value={kilograms(report.scrapByMaterial.cf8m.totalScrapMg)} />
             <Summary
               label="Scrap value"
               value={report.scrapByMaterial.cf8m.valuePaise === null ? "—" : formatRupeesFromPaise(report.scrapByMaterial.cf8m.valuePaise)}

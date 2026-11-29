@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchDcRows } from "@/lib/dc-rows";
 import { parseMonthInput } from "@/lib/billing";
 import { effectiveScrapRate, fetchWeightLinesAndRatePeriods } from "@/lib/weight-data";
-import { scrapValueFromWeight } from "@/lib/weight";
+import { gramsToMilligrams, scrapFigures, scrapValueFromWeight } from "@/lib/weight";
 import { statementDate } from "@/lib/customer-statement";
 import type { WeightScrapArchiveRow } from "@/types/database";
 
@@ -108,7 +108,14 @@ export async function fetchBillingScrapReport(
   to: string
 ): Promise<BillingScrapReport> {
   const supabase = await createClient();
-  const [allDcRows, { lines: weightLines, periods: ratePeriods }, invoicesResult, customersResult, archiveResult] =
+  const [
+    allDcRows,
+    { lines: weightLines, periods: ratePeriods },
+    invoicesResult,
+    customersResult,
+    archiveResult,
+    mastersResult,
+  ] =
     await Promise.all([
       fetchDcRows(),
       fetchWeightLinesAndRatePeriods(),
@@ -126,12 +133,14 @@ export async function fetchBillingScrapReport(
         .gte("dc_date", from)
         .lte("dc_date", to)
         .order("dc_date", { ascending: false }),
+      supabase.from("weight_master").select("id, rough_weight_g, finished_weight_g").eq("is_active", true),
     ]);
 
   for (const [name, error] of [
     ["invoices", invoicesResult.error],
     ["customers", customersResult.error],
     ["scrap archive", archiveResult.error],
+    ["weight master", mastersResult.error],
   ] as const) {
     if (error) throw new Error(`Billing & Scrap Report: ${name}: ${error.message}`);
   }
@@ -208,26 +217,39 @@ export async function fetchBillingScrapReport(
   // not caught up), count the archived snapshot only once. A later re-record
   // has a different weight ID and remains a separate report line.
   const archivedWeightIds = new Set(archiveRows.map((row) => row.source_weight_id));
+  const activeMasters = new Map((mastersResult.data ?? []).map((master) => [master.id, master]));
   const activeScrap: BillingScrapLine[] = weightLines
     .filter((line) => line.dcDate >= from && line.dcDate <= to)
     .filter((line) => !line.recorded || !archivedWeightIds.has(line.recorded.id))
-    .map((line) => ({
-      id: `live:${line.itemId}`,
-      date: line.dcDate,
-      dcNumber: line.dcNumber,
-      customer: line.customerName,
-      component: line.component,
-      material: line.material,
-      sentQty: line.recorded?.sentQty ?? line.sentQty,
-      totalScrapMg: line.recorded?.totalScrapMg ?? null,
-      ratePaisePerKg: line.recorded?.ratePaisePerKg ?? null,
-      valuePaise: line.recorded?.valuePaise ?? null,
-      state: line.recorded
-        ? line.status === "sentChanged"
-          ? "Sent Qty changed"
-          : "Recorded"
-        : "Not recorded",
-    }));
+    .map((line) => {
+      const { recorded } = line;
+      const master = recorded?.masterId ? activeMasters.get(recorded.masterId) : undefined;
+      const figures = recorded && master
+        ? scrapFigures(
+            gramsToMilligrams(master.rough_weight_g),
+            gramsToMilligrams(master.finished_weight_g),
+            recorded.sentQty + line.rejectionQty,
+            recorded.ratePaisePerKg
+          )
+        : null;
+      return {
+        id: `live:${line.itemId}`,
+        date: line.dcDate,
+        dcNumber: line.dcNumber,
+        customer: line.customerName,
+        component: line.component,
+        material: line.material,
+        sentQty: recorded?.sentQty ?? line.sentQty,
+        totalScrapMg: figures?.totalScrapMg ?? recorded?.totalScrapMg ?? null,
+        ratePaisePerKg: recorded?.ratePaisePerKg ?? null,
+        valuePaise: figures ? figures.totalValuePaise : recorded?.valuePaise ?? null,
+        state: recorded
+          ? line.status === "sentChanged"
+            ? "Sent Qty changed"
+            : "Recorded"
+          : "Not recorded",
+      };
+    });
   const archivedScrap: BillingScrapLine[] = archiveRows.map(
     (row) => ({
       id: `archive:${row.id}`,

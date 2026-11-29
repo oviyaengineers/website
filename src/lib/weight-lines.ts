@@ -33,6 +33,7 @@ export type WeightLine = {
   /** What was recorded, exactly as stored. */
   recorded: {
     id: string;
+    masterId: string | null;
     unit: WeightUnit;
     roughMg: number;
     finishedMg: number;
@@ -77,6 +78,7 @@ export function weightLineFromRow(
   const recorded = isRecorded
     ? {
         id: row.weight_id as string,
+        masterId: row.weight_master_id,
         unit: unitOf(row.recorded_unit),
         roughMg: gramsToMilligrams(row.recorded_rough_g ?? 0),
         finishedMg: gramsToMilligrams(row.recorded_finished_g ?? 0),
