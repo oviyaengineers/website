@@ -44,6 +44,8 @@ function refresh() {
   revalidatePath("/dashboard/weight/history");
   revalidatePath("/dashboard/settings/weight-master");
   revalidatePath("/dashboard/settings/scrap-rates");
+  revalidatePath("/dashboard/reports/billing-scrap");
+  revalidatePath("/dashboard/reports/billing-scrap/print");
 }
 
 /** Approve a rate for an inclusive DC-date range; prior approvals remain in history. */

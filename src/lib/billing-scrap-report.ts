@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { fetchDcRows } from "@/lib/dc-rows";
 import { parseMonthInput } from "@/lib/billing";
-import { fetchWeightLines } from "@/lib/weight-data";
+import { effectiveScrapRate, fetchWeightLinesAndRatePeriods } from "@/lib/weight-data";
+import { scrapValueFromWeight } from "@/lib/weight";
 import { statementDate } from "@/lib/customer-statement";
 import type { WeightScrapArchiveRow } from "@/types/database";
 
@@ -107,10 +108,10 @@ export async function fetchBillingScrapReport(
   to: string
 ): Promise<BillingScrapReport> {
   const supabase = await createClient();
-  const [allDcRows, weightLines, invoicesResult, customersResult, archiveResult] =
+  const [allDcRows, { lines: weightLines, periods: ratePeriods }, invoicesResult, customersResult, archiveResult] =
     await Promise.all([
       fetchDcRows(),
-      fetchWeightLines(),
+      fetchWeightLinesAndRatePeriods(),
       supabase
         .from("invoices")
         .select("id, invoice_number, invoice_date, customer_id, grand_total, gst_bill")
@@ -243,9 +244,18 @@ export async function fetchBillingScrapReport(
       state: "Archived",
     })
   );
-  const scrapLines = [...activeScrap, ...archivedScrap].sort(
-    (a, b) => b.date.localeCompare(a.date) || b.dcNumber.localeCompare(a.dcNumber)
-  );
+  const scrapLines = [...activeScrap, ...archivedScrap]
+    .map((line) => {
+      if (line.totalScrapMg === null) return line;
+      const rate = effectiveScrapRate(ratePeriods, line.material, line.date);
+      if (rate === null) return line;
+      return {
+        ...line,
+        ratePaisePerKg: rate,
+        valuePaise: scrapValueFromWeight(line.totalScrapMg, rate),
+      };
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || b.dcNumber.localeCompare(a.dcNumber));
   const recordedScrap = scrapLines.filter((line) => line.totalScrapMg !== null);
   const pricedScrap = recordedScrap.filter((line) => line.valuePaise !== null);
   const sumScrapGroup = (matches: (material: string) => boolean): BillingScrapMaterialTotal => {

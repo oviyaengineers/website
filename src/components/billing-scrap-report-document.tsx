@@ -34,7 +34,7 @@ export function BillingScrapReportDocument({
   const totalIncome = report.totalDcValue + (report.scrapValuePaise ?? 0) / 100;
   const totalIncomeNote = report.unpricedScrapLines
     ? "DC work + priced scrap; unpriced scrap excluded"
-    : "DC work + recorded scrap value";
+    : "DC work + scrap value";
 
   return (
     <article className="dc-list-print billing-scrap-print space-y-4 bg-white p-4 text-black">
@@ -46,7 +46,8 @@ export function BillingScrapReportDocument({
         </div>
         <p className="max-w-[30rem] text-right text-xs text-neutral-600">
           Read-only report. Completed DC work value uses Sent Qty × current Rate List rate.
-          Invoice totals are actual issued bills. Scrap totals use recorded and archived records.
+          Invoice totals are actual issued bills. Scrap value uses recorded weights and the latest
+          approved rate for each DC date, with the saved rate used when no approval covers that date.
         </p>
       </header>
 
@@ -68,7 +69,7 @@ export function BillingScrapReportDocument({
           <div className="grid grid-cols-2 gap-2">
             <Summary label="Recorded weight" value={kilograms(report.scrapByMaterial.ms.totalScrapMg)} />
             <Summary
-              label="Recorded value"
+              label="Scrap value"
               value={report.scrapByMaterial.ms.valuePaise === null ? "—" : formatRupeesFromPaise(report.scrapByMaterial.ms.valuePaise)}
             />
           </div>
@@ -79,7 +80,7 @@ export function BillingScrapReportDocument({
           <div className="grid grid-cols-2 gap-2">
             <Summary label="Recorded weight" value={kilograms(report.scrapByMaterial.cf8m.totalScrapMg)} />
             <Summary
-              label="Recorded value"
+              label="Scrap value"
               value={report.scrapByMaterial.cf8m.valuePaise === null ? "—" : formatRupeesFromPaise(report.scrapByMaterial.cf8m.valuePaise)}
             />
           </div>

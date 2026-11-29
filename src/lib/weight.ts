@@ -246,14 +246,23 @@ export function scrapFigures(
   const scrapMgHundredths = BigInt(scrapPerPieceMg) * hundredths(sentQty);
   const totalScrapMg = Number(scrapMgHundredths) / 100;
 
-  let totalValuePaise: number | null = null;
-  if (ratePaisePerKg !== null) {
-    // value (paise) = scrap mg/100 ÷ 1,000,000 × rate paise, rounded half up.
-    const numerator = scrapMgHundredths * BigInt(ratePaisePerKg);
-    const denominator = BigInt(100_000_000);
-    totalValuePaise = Number((numerator * BigInt(2) + denominator) / (denominator * BigInt(2)));
-  }
-  return { scrapPerPieceMg, totalScrapMg, totalValuePaise };
+  return {
+    scrapPerPieceMg,
+    totalScrapMg,
+    totalValuePaise: ratePaisePerKg === null ? null : valueForScrapHundredths(scrapMgHundredths, ratePaisePerKg),
+  };
+}
+
+/** Value a recorded scrap weight at a rate in paise per kilogram. */
+export function scrapValueFromWeight(totalScrapMg: number, ratePaisePerKg: number): number {
+  return valueForScrapHundredths(hundredths(totalScrapMg), ratePaisePerKg);
+}
+
+function valueForScrapHundredths(scrapMgHundredths: bigint, ratePaisePerKg: number): number {
+  // Convert hundredths of a milligram to kilograms and round the value half up.
+  const numerator = scrapMgHundredths * BigInt(ratePaisePerKg);
+  const denominator = BigInt(100_000_000);
+  return Number((numerator * BigInt(2) + denominator) / (denominator * BigInt(2)));
 }
 
 /** A weight for reading: grams under a kilogram, kilograms from there, grouped the Indian way. */

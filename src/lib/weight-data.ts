@@ -14,15 +14,17 @@ type ScrapRatePeriod = {
 };
 
 async function scrapRatePeriods(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("scrap_rate_periods")
     .select("material_group, effective_from, effective_to, rate_per_kg")
     .order("approved_at", { ascending: false })
     .order("id", { ascending: false });
-  return (data ?? []) as ScrapRatePeriod[];
+  if (error) throw new Error(`Scrap rate periods: ${error.message}`);
+  return data ?? [];
 }
 
-function effectiveRate(periods: ScrapRatePeriod[], material: string | null, dcDate: string) {
+/** Periods are ordered newest approval first. */
+export function effectiveScrapRate(periods: ScrapRatePeriod[], material: string | null, dcDate: string) {
   if (!material) return null;
   const group = scrapRateGroupKey(material);
   const period = periods.find(
@@ -44,6 +46,10 @@ function effectiveRate(periods: ScrapRatePeriod[], material: string | null, dcDa
 
 /** Every line on every non-draft DC, newest DC first. */
 export async function fetchWeightLines(): Promise<WeightLine[]> {
+  return (await fetchWeightLinesAndRatePeriods()).lines;
+}
+
+export async function fetchWeightLinesAndRatePeriods() {
   const supabase = await createClient();
   const [{ data }, periods] = await Promise.all([
     supabase
@@ -54,9 +60,10 @@ export async function fetchWeightLines(): Promise<WeightLine[]> {
       .order("sort_order", { ascending: true }),
     scrapRatePeriods(supabase),
   ]);
-  return ((data ?? []) as DcWeightLineRow[]).map((row) =>
-    weightLineFromRow(row, effectiveRate(periods, row.material, row.dc_date))
+  const lines = ((data ?? []) as DcWeightLineRow[]).map((row) =>
+    weightLineFromRow(row, effectiveScrapRate(periods, row.material, row.dc_date))
   );
+  return { lines, periods };
 }
 
 export type WeightDc = {
@@ -104,7 +111,7 @@ export async function fetchWeightDc(dcId: string): Promise<WeightDc | null> {
     lifecycle,
     isDraft: String(dc.status) === "draft",
     lines: ((rows ?? []) as DcWeightLineRow[]).map((row) =>
-      weightLineFromRow(row, effectiveRate(periods, row.material, row.dc_date))
+      weightLineFromRow(row, effectiveScrapRate(periods, row.material, row.dc_date))
     ),
   };
 }
