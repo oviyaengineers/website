@@ -71,6 +71,13 @@ export async function fetchUnfinishedWorkReport(): Promise<UnfinishedWorkReport>
   const workRates = new Map(
     (ratesResult.data ?? []).map((row) => [pairKey(row.component_id, row.material), Number(row.rate)])
   );
+  const materialsByComponent = new Map<string, Map<string, string>>();
+  for (const row of [...(ratesResult.data ?? []), ...(mastersResult.data ?? [])]) {
+    const materials = materialsByComponent.get(row.component_id) ?? new Map<string, string>();
+    const trimmed = row.material.trim();
+    if (!materials.has(trimmed.toLowerCase())) materials.set(trimmed.toLowerCase(), trimmed);
+    materialsByComponent.set(row.component_id, materials);
+  }
   const masters = new Map(
     (mastersResult.data ?? []).map((row) => [pairKey(row.component_id, row.material), row])
   );
@@ -79,8 +86,11 @@ export async function fetchUnfinishedWorkReport(): Promise<UnfinishedWorkReport>
   const reportScans: UnfinishedWorkScan[] = scans.map((scan) => {
     const lines = scan.items.map((item, index): UnfinishedWorkLine => {
       const componentId = componentIds.get(item.component.trim().toLowerCase());
+      const materialCandidates = componentId ? materialsByComponent.get(componentId) : undefined;
+      const material = item.material?.trim() ||
+        (materialCandidates?.size === 1 ? [...materialCandidates.values()][0] : null);
       const workRateValue = componentId
-        ? workRates.get(pairKey(componentId, item.material))
+        ? workRates.get(pairKey(componentId, material))
         : undefined;
       const workRate = workRateValue !== undefined && Number.isFinite(workRateValue)
         ? workRateValue
@@ -89,9 +99,9 @@ export async function fetchUnfinishedWorkReport(): Promise<UnfinishedWorkReport>
         ? null
         : Math.round((Number(item.received_qty) * workRate + Number.EPSILON) * 100) / 100;
 
-      const master = componentId ? masters.get(pairKey(componentId, item.material)) : undefined;
+      const master = componentId ? masters.get(pairKey(componentId, material)) : undefined;
       const dcDate = scan.customerDcDate;
-      const scrapRatePaisePerKg = effectiveScrapRate(periods, item.material, dcDate ?? "");
+      const scrapRatePaisePerKg = effectiveScrapRate(periods, material, dcDate ?? "");
       const scrapPerPieceMg = master
         ? scrapFigures(
             gramsToMilligrams(master.rough_weight_g),
@@ -112,7 +122,7 @@ export async function fetchUnfinishedWorkReport(): Promise<UnfinishedWorkReport>
       return {
         id: `${scan.id}:${index}`,
         component: item.component,
-        material: item.material,
+        material,
         quantity: Number(item.received_qty) || 0,
         workRate,
         workValue,
