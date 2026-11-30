@@ -6,7 +6,7 @@ import { weightLineFromRow, type WeightLine } from "@/lib/weight-lines";
 import type { DcWeightLineRow, WeightMasterRow } from "@/types/database";
 import { scrapRateGroupKey } from "@/lib/scrap-rate-groups";
 
-type ScrapRatePeriod = {
+export type ScrapRatePeriod = {
   material_group: string;
   effective_from: string;
   effective_to: string;

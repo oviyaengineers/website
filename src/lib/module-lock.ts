@@ -52,10 +52,13 @@ export function afterUnlockPath(module: LockedModule, next: string | null | unde
   const home = MODULE_ROUTES[module][0];
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return home;
   const pathname = next.split(/[?#]/)[0];
-  // The read-only combined report requires both PINs. It belongs to Billing
-  // in the middleware, then asks for Weight / Scrap before showing its data.
+  // These read-only reports need both PINs. They belong to Billing in the
+  // middleware, then ask for Weight / Scrap before showing scrap data.
   const sharedReportPath = "/dashboard/reports/billing-scrap";
-  const isSharedReport = pathname === sharedReportPath || pathname === `${sharedReportPath}/print`;
+  const isSharedReport =
+    pathname === sharedReportPath ||
+    pathname === `${sharedReportPath}/print` ||
+    pathname === "/dashboard/reports/unfinished-work/scrap";
   return moduleForPath(pathname) === module || isSharedReport
     ? next
     : home;

@@ -162,6 +162,23 @@ const NAV: NavGroup[] = [
     ],
   },
   {
+    labelKey: "nav.unfinishedWork",
+    items: [
+      {
+        href: "/dashboard/reports/unfinished-work/dc-work",
+        labelKey: "nav.unfinishedDcWork",
+        icon: IndianRupee,
+        color: "text-amber-300",
+      },
+      {
+        href: "/dashboard/reports/unfinished-work/scrap",
+        labelKey: "nav.unfinishedScrapReport",
+        icon: Scale,
+        color: "text-teal-300",
+      },
+    ],
+  },
+  {
     labelKey: "nav.billingScrapReports",
     items: [
       {

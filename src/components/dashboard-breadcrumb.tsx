@@ -32,6 +32,9 @@ const SEGMENT_LABELS: Record<string, TranslationKey> = {
   costs: "nav.costs",
   reports: "nav.reports",
   "billing-scrap": "nav.billingScrapReport",
+  "unfinished-work": "nav.unfinishedWork",
+  "dc-work": "nav.unfinishedDcWork",
+  scrap: "nav.unfinishedScrapReport",
   outstanding: "nav.outstandingPayments",
   settings: "nav.settings",
   components: "nav.componentsMaterials",
@@ -77,6 +80,7 @@ export type Crumb = { label: string; href: string | null; isRecord: boolean };
 const NO_PAGE = [
   /^\/dashboard\/settings$/,
   /^\/dashboard\/reports$/,
+  /^\/dashboard\/reports\/unfinished-work$/,
   /^\/dashboard\/dc\/component$/,
   /^\/dashboard\/customers\/[^/]+$/,
   /^\/dashboard\/unlock$/,
