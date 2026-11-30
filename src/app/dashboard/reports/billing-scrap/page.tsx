@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Billing & Scrap Report | Oviya Engin
 
 type Search = { range?: string; month?: string; from?: string; to?: string };
 
-/** Read-only period report for completed DCs, issued bills and recorded scrap. */
+/** Read-only period report for completed DCs, issued bills and saved or estimated scrap. */
 export default async function BillingScrapReportPage({
   searchParams,
 }: {
@@ -48,7 +48,7 @@ export default async function BillingScrapReportPage({
         <div>
           <h1 className="text-2xl font-semibold">Billing &amp; Scrap Report</h1>
           <p className="text-sm text-muted-foreground">
-            Read-only summary of completed DCs, work values, issued bills and recorded scrap.
+            Read-only summary of completed DCs, work values, issued bills and saved or estimated scrap.
           </p>
         </div>
         {printQuery ? (

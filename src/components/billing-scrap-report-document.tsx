@@ -29,8 +29,11 @@ export function BillingScrapReportDocument({
       ? formatDate(`${period.month}-01`, "MMMM yyyy", "en")
       : `${date(period.from)} to ${date(period.to)}`;
   const dcLineCount = report.dcs.reduce((sum, dc) => sum + dc.lines.length, 0);
-  const recordedScrapLines = report.scrapLines.filter((line) => line.totalScrapMg !== null).length;
-  const pendingScrapLines = report.scrapLines.length - recordedScrapLines;
+  const savedScrapLines = report.scrapLines.filter(
+    (line) => line.state === "Recorded" || line.state === "Sent Qty changed" || line.state === "Archived"
+  ).length;
+  const masterEstimateLines = report.scrapLines.filter((line) => line.state === "Master estimate").length;
+  const notConfiguredLines = report.scrapLines.filter((line) => line.state === "Not recorded").length;
   const totalIncome = report.totalDcValue + (report.scrapValuePaise ?? 0) / 100;
   const totalIncomeNote = report.unpricedScrapLines
     ? "DC work + priced scrap; unpriced scrap excluded"
@@ -46,16 +49,17 @@ export function BillingScrapReportDocument({
         </div>
         <p className="max-w-[30rem] text-right text-xs text-neutral-600">
           Read-only report. Completed DC work value uses Sent Qty × current Rate List rate.
-          Invoice totals are actual issued bills. Recorded DCs use the active master weight when
-          available. Archived entries use their saved weights. Scrap value uses the latest approved
-          rate for each DC date, with the saved rate used when no approval covers that date.
+          Invoice totals are actual issued bills. Recorded and archived DC lines keep their saved
+          weights. Lines without a saved record use the current Weight/Scrap Master as an estimate.
+          Scrap value uses the approved rate for each DC date, with a saved rate used when no
+          approval covers that date.
         </p>
       </header>
 
       <section aria-label="Period totals" className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
         <Summary label="Completed DCs" value={qty(report.completedDcs)} />
         <Summary label="DC work value" value={money(report.totalDcValue)} />
-        <Summary label="Scrap weight" value={kilograms(report.recordedScrapMg)} />
+        <Summary label="Scrap weight (saved + estimates)" value={kilograms(report.reportedScrapMg)} />
         <Summary
           label="Scrap value"
           value={report.scrapValuePaise === null ? "—" : formatRupeesFromPaise(report.scrapValuePaise)}
@@ -77,7 +81,7 @@ export function BillingScrapReportDocument({
         </div>
         <div className="rounded-md border border-neutral-300 p-3">
           <h2 className="text-sm font-bold">Cf8m</h2>
-          <p className="mb-2 text-xs text-neutral-600">Recorded scrap</p>
+          <p className="mb-2 text-xs text-neutral-600">Saved scrap and current Master estimates</p>
           <div className="grid grid-cols-2 gap-2">
             <Summary label="Scrap weight" value={kilograms(report.scrapByMaterial.cf8m.totalScrapMg)} />
             <Summary
@@ -174,8 +178,8 @@ export function BillingScrapReportDocument({
         <div>
           <h2 className="text-sm font-bold">Scrap Details</h2>
           <p className="text-xs text-neutral-600">
-            {recordedScrapLines} recorded or archived lines · {pendingScrapLines} not recorded.
-            {report.unpricedScrapLines > 0 ? ` ${report.unpricedScrapLines} recorded line(s) have no rate.` : ""}
+            {savedScrapLines} saved/archived · {masterEstimateLines} current Master estimate(s) · {notConfiguredLines} without a Master.
+            {report.unpricedScrapLines > 0 ? ` ${report.unpricedScrapLines} scrap line(s) have no applicable rate.` : ""}
           </p>
         </div>
         {report.scrapLines.length ? (
