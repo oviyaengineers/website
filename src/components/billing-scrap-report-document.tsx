@@ -32,7 +32,9 @@ export function BillingScrapReportDocument({
   const savedScrapLines = report.scrapLines.filter(
     (line) => line.state === "Recorded" || line.state === "Sent Qty changed" || line.state === "Archived"
   ).length;
-  const masterEstimateLines = report.scrapLines.filter((line) => line.state === "Master estimate").length;
+  const currentMasterLines = report.scrapLines.filter(
+    (line) => line.state === "Current Master" || line.state === "Master estimate"
+  ).length;
   const notConfiguredLines = report.scrapLines.filter((line) => line.state === "Not recorded").length;
   const totalIncome = report.totalDcValue + (report.scrapValuePaise ?? 0) / 100;
   const totalIncomeNote = report.unpricedScrapLines
@@ -49,10 +51,10 @@ export function BillingScrapReportDocument({
         </div>
         <p className="max-w-[30rem] text-right text-xs text-neutral-600">
           Read-only report. Completed DC work value uses Sent Qty × current Rate List rate.
-          Invoice totals are actual issued bills. Recorded and archived DC lines keep their saved
-          weights. Lines without a saved record use the current Weight/Scrap Master as an estimate.
-          Scrap value uses the approved rate for each DC date, with a saved rate used when no
-          approval covers that date.
+          Invoice totals are actual issued bills. Live recorded lines use the current active Master
+          when available; lines without a saved record use it as an estimate. Archived entries keep
+          their saved weights. Scrap value uses the approved rate for each DC date, with a saved
+          rate used when no approval covers that date.
         </p>
       </header>
 
@@ -81,7 +83,7 @@ export function BillingScrapReportDocument({
         </div>
         <div className="rounded-md border border-neutral-300 p-3">
           <h2 className="text-sm font-bold">Cf8m</h2>
-          <p className="mb-2 text-xs text-neutral-600">Saved scrap and current Master estimates</p>
+          <p className="mb-2 text-xs text-neutral-600">Saved scrap and current Master values</p>
           <div className="grid grid-cols-2 gap-2">
             <Summary label="Scrap weight" value={kilograms(report.scrapByMaterial.cf8m.totalScrapMg)} />
             <Summary
@@ -178,7 +180,7 @@ export function BillingScrapReportDocument({
         <div>
           <h2 className="text-sm font-bold">Scrap Details</h2>
           <p className="text-xs text-neutral-600">
-            {savedScrapLines} saved/archived · {masterEstimateLines} current Master estimate(s) · {notConfiguredLines} without a Master.
+            {savedScrapLines} saved/archived · {currentMasterLines} current Master value(s)/estimate(s) · {notConfiguredLines} without a Master.
             {report.unpricedScrapLines > 0 ? ` ${report.unpricedScrapLines} scrap line(s) have no applicable rate.` : ""}
           </p>
         </div>

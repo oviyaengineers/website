@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchDcRows } from "@/lib/dc-rows";
 import { parseMonthInput } from "@/lib/billing";
 import { effectiveScrapRate, fetchWeightLinesAndRatePeriods } from "@/lib/weight-data";
-import { scrapValueFromWeight } from "@/lib/weight";
+import { gramsToMilligrams, scrapFigures, scrapValueFromWeight } from "@/lib/weight";
 import { statementDate } from "@/lib/customer-statement";
 import type { WeightScrapArchiveRow } from "@/types/database";
 
@@ -54,7 +54,7 @@ export type BillingScrapLine = {
   totalScrapMg: number | null;
   ratePaisePerKg: number | null;
   valuePaise: number | null;
-  state: "Recorded" | "Sent Qty changed" | "Archived" | "Master estimate" | "Not recorded";
+  state: "Recorded" | "Sent Qty changed" | "Current Master" | "Archived" | "Master estimate" | "Not recorded";
 };
 
 export type BillingScrapMaterialTotal = {
@@ -114,6 +114,7 @@ export async function fetchBillingScrapReport(
     invoicesResult,
     customersResult,
     archiveResult,
+    mastersResult,
   ] =
     await Promise.all([
       fetchDcRows(),
@@ -132,12 +133,14 @@ export async function fetchBillingScrapReport(
         .gte("dc_date", from)
         .lte("dc_date", to)
         .order("dc_date", { ascending: false }),
+      supabase.from("weight_master").select("id, rough_weight_g, finished_weight_g").eq("is_active", true),
     ]);
 
   for (const [name, error] of [
     ["invoices", invoicesResult.error],
     ["customers", customersResult.error],
     ["scrap archive", archiveResult.error],
+    ["weight master", mastersResult.error],
   ] as const) {
     if (error) throw new Error(`Billing & Scrap Report: ${name}: ${error.message}`);
   }
@@ -214,11 +217,30 @@ export async function fetchBillingScrapReport(
   // not caught up), count the archived snapshot only once. A later re-record
   // has a different weight ID and remains a separate report line.
   const archivedWeightIds = new Set(archiveRows.map((row) => row.source_weight_id));
+  const activeMasters = new Map((mastersResult.data ?? []).map((master) => [master.id, master]));
   const activeScrap: BillingScrapLine[] = weightLines
     .filter((line) => line.dcDate >= from && line.dcDate <= to)
     .filter((line) => !line.recorded || !archivedWeightIds.has(line.recorded.id))
     .map((line) => {
       const { recorded } = line;
+      const master = recorded?.masterId ? activeMasters.get(recorded.masterId) : undefined;
+      const currentMasterFigures = recorded && master
+        ? scrapFigures(
+            gramsToMilligrams(master.rough_weight_g),
+            gramsToMilligrams(master.finished_weight_g),
+            recorded.sentQty + line.rejectionQty,
+            recorded.ratePaisePerKg
+          )
+        : null;
+      const state: BillingScrapLine["state"] = recorded
+        ? master
+          ? "Current Master"
+          : line.status === "sentChanged"
+            ? "Sent Qty changed"
+            : "Recorded"
+        : line.master
+          ? "Master estimate"
+          : "Not recorded";
       return {
         id: `live:${line.itemId}`,
         date: line.dcDate,
@@ -227,18 +249,16 @@ export async function fetchBillingScrapReport(
         component: line.component,
         material: line.material,
         sentQty: recorded?.sentQty ?? line.sentQty,
-        totalScrapMg: recorded?.totalScrapMg ?? line.master?.totalScrapMg ?? null,
+        totalScrapMg:
+          currentMasterFigures?.totalScrapMg ?? recorded?.totalScrapMg ?? line.master?.totalScrapMg ?? null,
         ratePaisePerKg: recorded?.ratePaisePerKg ?? line.master?.ratePaisePerKg ?? null,
-        valuePaise: recorded?.valuePaise ?? (line.master?.ratePaisePerKg == null
-          ? null
-          : scrapValueFromWeight(line.master.totalScrapMg, line.master.ratePaisePerKg)),
-        state: recorded
-          ? line.status === "sentChanged"
-            ? "Sent Qty changed"
-            : "Recorded"
-          : line.master
-            ? "Master estimate"
-            : "Not recorded",
+        valuePaise:
+          currentMasterFigures?.totalValuePaise ??
+          recorded?.valuePaise ??
+          (line.master?.ratePaisePerKg == null
+            ? null
+            : scrapValueFromWeight(line.master.totalScrapMg, line.master.ratePaisePerKg)),
+        state,
       };
     });
   const archivedScrap: BillingScrapLine[] = archiveRows.map(
