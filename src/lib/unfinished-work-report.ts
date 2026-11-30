@@ -40,6 +40,12 @@ export type UnfinishedWorkReport = {
 const pairKey = (componentId: string, material: string | null) =>
   `${componentId}|${material?.trim().toLowerCase() ?? ""}`;
 
+function materialFromDescription(description: string): string | null {
+  const match = /\b(cf8m|wcb|a105)\b/i.exec(description);
+  if (!match) return null;
+  return match[1].toLowerCase() === "cf8m" ? "Cf8m" : match[1].toUpperCase();
+}
+
 /** Pending scanned customer DCs with current Rate List and Weight Master estimates. */
 export async function fetchUnfinishedWorkReport(): Promise<UnfinishedWorkReport> {
   const supabase = await createClient();
@@ -88,6 +94,7 @@ export async function fetchUnfinishedWorkReport(): Promise<UnfinishedWorkReport>
       const componentId = componentIds.get(item.component.trim().toLowerCase());
       const materialCandidates = componentId ? materialsByComponent.get(componentId) : undefined;
       const material = item.material?.trim() ||
+        materialFromDescription(item.component) ||
         (materialCandidates?.size === 1 ? [...materialCandidates.values()][0] : null);
       const workRateValue = componentId
         ? workRates.get(pairKey(componentId, material))
