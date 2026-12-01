@@ -1643,6 +1643,8 @@ body:has([lang="ta"]) [data-sonner-toaster] {
 /* Keep each invoice copy inside its printable A4 area. */
 @media print {
   .invoice-print-page {
+    min-height: 0 !important;
+    height: auto !important;
     font-size: 9px !important;
     line-height: 1.15 !important;
   }
