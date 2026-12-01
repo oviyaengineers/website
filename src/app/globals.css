@@ -1706,7 +1706,11 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   }
 
   .invoice-items-filler {
-    min-height: 0 !important;
+    display: none !important;
+  }
+
+  .invoice-items {
+    flex: none !important;
   }
 
   .invoice-dc-list {
