@@ -1639,3 +1639,97 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   border-top: 0 !important;
   border-bottom: 0 !important;
 }
+
+/* Keep each invoice copy inside its printable A4 area. */
+@media print {
+  .invoice-print-page {
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+  }
+
+  .invoice-letterhead {
+    padding: 1.5mm 4mm !important;
+  }
+
+  .invoice-letterhead .dc-print-logo {
+    width: 13mm !important;
+    height: 10mm !important;
+    margin-bottom: 0 !important;
+    padding: 0 !important;
+  }
+
+  .invoice-print-page .dc-print-company {
+    font-size: 14px !important;
+    line-height: 1.1 !important;
+  }
+
+  .invoice-letterhead .text-xs {
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+  }
+
+  .invoice-title {
+    padding-top: 1mm !important;
+    padding-bottom: 1mm !important;
+    font-size: 13px !important;
+    line-height: 1.1 !important;
+  }
+
+  .invoice-meta > div {
+    padding: 1.5mm 2mm !important;
+  }
+
+  .invoice-meta .text-\[10px\] {
+    font-size: 8px !important;
+  }
+
+  .invoice-meta .text-\[13px\] {
+    font-size: 10px !important;
+  }
+
+  .invoice-items,
+  .invoice-bottom,
+  .invoice-dc-list {
+    margin-top: 1.5mm !important;
+  }
+
+  .invoice-items > table:first-child {
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+  }
+
+  .invoice-print-page .invoice-items th,
+  .invoice-print-page .invoice-items td,
+  .invoice-bottom td {
+    padding: 1px 2px !important;
+    line-height: 1.1 !important;
+  }
+
+  .invoice-items-filler {
+    min-height: 0 !important;
+  }
+
+  .invoice-dc-list {
+    padding: 1mm 2mm !important;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+  }
+
+  .invoice-bottom {
+    gap: 1.5mm !important;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+  }
+
+  .invoice-bottom > div {
+    gap: 1.5mm !important;
+  }
+
+  .invoice-bottom > div > div {
+    padding: 1mm 2mm !important;
+  }
+
+  .invoice-bottom .min-h-20 {
+    min-height: 14mm !important;
+  }
+}

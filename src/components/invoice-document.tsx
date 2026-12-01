@@ -111,7 +111,7 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
       ) : null}
 
       {/* The delivery challan's own letterhead, in the same ruled box. */}
-      <header className="relative border border-[#222] bg-white px-6 py-2 text-[#172033]">
+      <header className="invoice-letterhead relative border border-[#222] bg-white px-6 py-2 text-[#172033]">
         <div className="invoice-copy-label">{copy === "original" ? "ORIGINAL" : "DUPLICATE"}</div>
         <PrintLetterhead originalLogoColors />
         {gst && (seller?.gstin || seller?.state) ? (
@@ -126,11 +126,11 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
         ) : null}
       </header>
 
-      <div className="border-x border-b border-[#222] py-1 text-center text-lg font-bold tracking-[0.2em]">
+      <div className="invoice-title border-x border-b border-[#222] py-1 text-center text-lg font-bold tracking-[0.2em]">
         {gst ? "TAX INVOICE" : "BILL"}
       </div>
 
-      <div className="grid grid-cols-[1.35fr_1fr] border-x border-b border-[#222]">
+      <div className="invoice-meta grid grid-cols-[1.35fr_1fr] border-x border-b border-[#222]">
         <div className="border-r border-[#222] px-2.5 py-2">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-[#475569]">
             Bill To
@@ -219,14 +219,14 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
       </div>
 
       {data.dcs.length > 0 ? (
-        <div className="mt-2 border border-[#222] px-2.5 py-1 text-[9.5px] leading-snug">
+        <div className="invoice-dc-list mt-2 border border-[#222] px-2.5 py-1 text-[9.5px] leading-snug">
           <span className="font-semibold">DCs covered (Your DC No.): </span>
           {[...new Set(data.dcs.flatMap((dc) => dc.customerDcNumbers).filter(Boolean))].join(", ") ||
             "-"}
         </div>
       ) : null}
 
-      <div className="mt-2 grid break-inside-avoid grid-cols-[1.25fr_1fr] gap-2">
+      <div className="invoice-bottom mt-2 grid break-inside-avoid grid-cols-[1.25fr_1fr] gap-2">
         <div className="flex flex-col gap-2">
           <div className="border border-[#222] px-2.5 py-1.5">
             <p className="font-semibold">Amount in words</p>
