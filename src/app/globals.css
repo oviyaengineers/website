@@ -1906,16 +1906,20 @@ body:has([lang="ta"]) [data-sonner-toaster] {
     display: grid !important;
     flex: 1 1 0 !important;
     grid-template-rows: minmax(0, 1fr) !important;
-    min-height: 8mm !important;
+    align-items: stretch !important;
+    min-height: 0 !important;
     width: 100% !important;
-    height: auto !important;
+    height: 100% !important;
     visibility: visible !important;
   }
 
   .invoice-items-filler > span {
     display: block !important;
+    align-self: stretch !important;
     min-width: 0 !important;
-    min-height: 100% !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
     border-left: 0.25mm solid #222 !important;
     border-right: 0.25mm solid #222 !important;
     border-bottom: 0.25mm solid #222 !important;
