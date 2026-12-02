@@ -1813,15 +1813,18 @@ body:has([lang="ta"]) [data-sonner-toaster] {
     page-break-inside: avoid !important;
   }
 
+  /* Put the page break at the start of DUPLICATE, not after ORIGINAL.
+     iOS Safari can create an extra blank sheet for break-after on the first
+     flex child even when the following copy is already on a new sheet. */
   .invoice-print-page.dc-print-copy-original {
-    break-after: page !important;
-    page-break-after: always !important;
+    break-after: auto !important;
+    page-break-after: auto !important;
   }
 
   .invoice-print-page.dc-print-copy-duplicate {
-    break-before: auto !important;
+    break-before: page !important;
+    page-break-before: always !important;
     break-after: auto !important;
-    page-break-before: auto !important;
     page-break-after: auto !important;
   }
 }
