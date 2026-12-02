@@ -896,11 +896,31 @@
     margin: 0;
   }
 
-  body:has(.invoice-print-page) {
+  /* The page name is not inherited by print layout engines. Apply the
+     invoice page setup to the full print-preview ancestry, as the delivery
+     challan does, so Safari does not switch back to the default page between
+     the app shell, preview wrapper and the two invoice copies. */
+  html:has(.invoice-print-page),
+  body:has(.invoice-print-page),
+  body:has(.invoice-print-page) > .fixed:has(.invoice-print-page),
+  body:has(.invoice-print-page) .print-preview-zoom-scroll,
+  body:has(.invoice-print-page) .print-preview-zoom-frame,
+  body:has(.invoice-print-page) .print-preview-zoom-content,
+  body:has(.invoice-print-page) .invoice-print-stage,
+  body:has(.invoice-print-page) .invoice-print-copies,
+  body:has(.invoice-print-page) .invoice-print-page {
     page: invoice-a4;
   }
 
-  body[data-print-browser-footer="hide"]:has(.invoice-print-page) {
+  html:has(body[data-print-browser-footer="hide"] .invoice-print-page),
+  body[data-print-browser-footer="hide"]:has(.invoice-print-page),
+  body[data-print-browser-footer="hide"] > .fixed:has(.invoice-print-page),
+  body[data-print-browser-footer="hide"] .print-preview-zoom-scroll,
+  body[data-print-browser-footer="hide"] .print-preview-zoom-frame,
+  body[data-print-browser-footer="hide"] .print-preview-zoom-content,
+  body[data-print-browser-footer="hide"] .invoice-print-stage,
+  body[data-print-browser-footer="hide"] .invoice-print-copies,
+  body[data-print-browser-footer="hide"] .invoice-print-page {
     page: invoice-a4-no-browser-footer;
   }
 
