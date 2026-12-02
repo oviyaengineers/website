@@ -945,16 +945,23 @@
     box-shadow: none !important;
   }
 
+  /* Do not use a stretched filler table in print: iOS Safari fragments
+     that table across sheets even when its parent has a fixed height.
+     Keep the real item rows together and let the invoice footer sit at the
+     bottom of the fixed A4 sheet. */
   .invoice-items {
-    flex: 1 1 0% !important;
+    flex: 0 0 auto !important;
     min-height: 0 !important;
-    overflow: hidden !important;
+    overflow: visible !important;
   }
 
   .invoice-items-filler {
-    flex: 1 1 0% !important;
-    height: 0 !important;
-    min-height: 0 !important;
+    display: none !important;
+  }
+
+  .invoice-bottom {
+    margin-top: auto !important;
+    flex: 0 0 auto !important;
   }
 
   /* Keep the bill's own 10mm safe area when the browser page margin is zero. */
