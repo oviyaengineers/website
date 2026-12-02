@@ -197,20 +197,6 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
             ))}
           </tbody>
         </table>
-        {/* The column lines carry on through the empty space below the last
-            line, so the table runs down to the totals like a printed bill
-            book instead of stopping short. A table of its own with the same
-            columns, stretched to fill, so its lines fall exactly under the
-            ones above. */}
-        <div
-          className="invoice-items-filler"
-          aria-hidden="true"
-          style={{ gridTemplateColumns: widths.map((width) => `${width}%`).join(" ") }}
-        >
-          {widths.map((_, i) => (
-            <span key={i} />
-          ))}
-        </div>
       </div>
 
       {data.dcs.length > 0 ? (
