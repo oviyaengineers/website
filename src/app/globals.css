@@ -1896,3 +1896,34 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   .invoice-bottom { flex:0 0 auto !important; margin-top:2mm !important; break-inside:avoid !important; page-break-inside:avoid !important; }
   .invoice-dc-list { flex:0 0 auto !important; }
 }
+
+
+/* Ensure the invoice item area and its filler win over earlier specific Safari rules. */
+@media print {
+  .invoice-print-page .invoice-items {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: hidden !important;
+  }
+
+  .invoice-print-page .invoice-items-filler {
+    display: grid !important;
+    flex: 1 1 auto !important;
+    align-self: stretch !important;
+    min-height: 8mm !important;
+    width: 100% !important;
+    height: auto !important;
+    visibility: visible !important;
+  }
+
+  .invoice-print-page .invoice-items-filler > span {
+    display: block !important;
+    min-height: 100% !important;
+    border-left: 0.25mm solid #222 !important;
+    border-right: 0.25mm solid #222 !important;
+    border-bottom: 0.25mm solid #222 !important;
+  }
+}
