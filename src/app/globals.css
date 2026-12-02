@@ -1776,3 +1776,51 @@ body:has([lang="ta"]) [data-sonner-toaster] {
     min-height: 14mm !important;
   }
 }
+
+
+/* iPhone Safari invoice pagination: keep the real rows and footer on each A4 copy. */
+@media print {
+  .invoice-print-page {
+    box-sizing: border-box !important;
+    height: 276mm !important;
+    min-height: 276mm !important;
+    max-height: 276mm !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* This rule must come after the older invoice print block, which enables
+     the filler table again. The filler is decorative only and was pushing
+     the totals/signature onto a second sheet in iPhone Print Preview. */
+  .invoice-print-page .invoice-items-filler {
+    display: none !important;
+  }
+
+  .invoice-print-page .invoice-items {
+    display: block !important;
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .invoice-print-page .invoice-bottom {
+    margin-top: 1.5mm !important;
+    flex: 0 0 auto !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .invoice-print-page.dc-print-copy-original {
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+
+  .invoice-print-page.dc-print-copy-duplicate {
+    break-before: auto !important;
+    break-after: auto !important;
+    page-break-before: auto !important;
+    page-break-after: auto !important;
+  }
+}
