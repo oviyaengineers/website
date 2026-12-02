@@ -202,20 +202,15 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
             book instead of stopping short. A table of its own with the same
             columns, stretched to fill, so its lines fall exactly under the
             ones above. */}
-        <table className="invoice-items-filler w-full flex-1 table-fixed border-collapse">
-          <colgroup>
-            {widths.map((width, i) => (
-              <col key={i} style={{ width: `${width}%` }} />
-            ))}
-          </colgroup>
-          <tbody>
-            <tr>
-              {widths.map((_, i) => (
-                <td key={i} className="border-x border-b border-[#222]" />
-              ))}
-            </tr>
-          </tbody>
-        </table>
+        <div
+          className="invoice-items-filler"
+          aria-hidden="true"
+          style={{ gridTemplateColumns: widths.map((width) => `${width}%`).join(" ") }}
+        >
+          {widths.map((_, i) => (
+            <span key={i} />
+          ))}
+        </div>
       </div>
 
       {data.dcs.length > 0 ? (
