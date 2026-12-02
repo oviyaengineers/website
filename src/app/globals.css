@@ -1778,21 +1778,22 @@ body:has([lang="ta"]) [data-sonner-toaster] {
 }
 
 
-/* iPhone Safari invoice pagination: keep the real rows and footer on each A4 copy. */
+/* iPhone Safari: let each invoice copy take its natural content height.
+   A fixed 276mm element can exceed Safari's printable area when its @page
+   margin differs from the CSS named-page margin, creating a blank overflow
+   sheet after each copy. The original copy alone forces the next page. */
 @media print {
   .invoice-print-page {
     box-sizing: border-box !important;
-    height: 276mm !important;
-    min-height: 276mm !important;
-    max-height: 276mm !important;
-    overflow: hidden !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
   }
 
-  /* This rule must come after the older invoice print block, which enables
-     the filler table again. The filler is decorative only and was pushing
-     the totals/signature onto a second sheet in iPhone Print Preview. */
   .invoice-print-page .invoice-items-filler {
     display: none !important;
   }
