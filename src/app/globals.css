@@ -932,18 +932,36 @@
   }
 
   .invoice-print-page {
-    width: 100%;
-    /* The sheet less its 10mm margins, and a hair under it, so rounding
-       never spills a blank second page. Taller content is never clipped: it
-       flows on rather than being cut. */
-    min-height: 276mm;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    /* Fix each copy to the printable A4 content height. A min-height alone
+       lets the flex column grow and paginate its filler table onto another
+       sheet, separating the totals from the invoice. */
+    height: 276mm !important;
+    min-height: 276mm !important;
+    max-height: 276mm !important;
     padding: 0;
+    overflow: hidden !important;
     box-shadow: none !important;
+  }
+
+  .invoice-items {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .invoice-items-filler {
+    flex: 1 1 0% !important;
+    height: 0 !important;
+    min-height: 0 !important;
   }
 
   /* Keep the bill's own 10mm safe area when the browser page margin is zero. */
   body[data-print-browser-footer="hide"] .invoice-print-page {
-    min-height: 296mm;
+    height: 296mm !important;
+    min-height: 296mm !important;
+    max-height: 296mm !important;
     padding: 10mm;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
