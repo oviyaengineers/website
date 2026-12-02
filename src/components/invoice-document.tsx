@@ -197,6 +197,15 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
             ))}
           </tbody>
         </table>
+        <div
+          className="invoice-items-filler"
+          aria-hidden="true"
+          style={{ gridTemplateColumns: widths.map((width) => `${width}%`).join(" ") }}
+        >
+          {widths.map((_, index) => (
+            <span key={index} />
+          ))}
+        </div>
       </div>
 
       {data.dcs.length > 0 ? (
