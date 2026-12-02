@@ -949,19 +949,22 @@
     box-decoration-break: clone;
   }
 
-  .invoice-print-page + .invoice-print-page {
-    break-before: page;
-    page-break-before: always;
-  }
-
+  /* One forced break, after ORIGINAL only. Applying a break both after
+     ORIGINAL and before DUPLICATE can create an empty sheet in iOS print. */
   .invoice-print-page {
-    break-inside: avoid;
+    break-inside: avoid-page;
     page-break-inside: avoid;
+    break-before: auto !important;
   }
 
   .invoice-print-page.dc-print-copy-original {
     break-after: page;
     page-break-after: always;
+  }
+
+  .invoice-print-page.dc-print-copy-duplicate {
+    break-after: auto;
+    page-break-after: auto;
   }
 
   .invoice-print-page tr {
@@ -1709,12 +1712,19 @@ body:has([lang="ta"]) [data-sonner-toaster] {
     line-height: 1.1 !important;
   }
 
+  /* Let the item area use the available page height. The filler table
+     continues the column rules down to the totals/signature instead of
+     leaving the invoice compressed at the top of the sheet. */
   .invoice-items-filler {
-    display: none !important;
+    display: table !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
   }
 
   .invoice-items {
-    flex: none !important;
+    display: flex !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
   }
 
   .invoice-dc-list {
