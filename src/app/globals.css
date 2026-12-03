@@ -2074,3 +2074,66 @@ body:has([lang="ta"]) [data-sonner-toaster] {
     box-shadow: 0 5px 22px rgba(15, 35, 60, .12);
   }
 }
+
+
+/* Invoice copy distinction and cleaner unfilled print styling.
+   Colour is limited to the ORIGINAL/DUPLICATE lettering; all bill cells stay white. */
+.invoice-print-page.dc-print-copy-original .invoice-copy-label {
+  color: #16803c !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+}
+.invoice-print-page.dc-print-copy-duplicate .invoice-copy-label {
+  color: #183153 !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+}
+.invoice-print-page .invoice-title,
+.invoice-print-page .invoice-items th,
+.invoice-print-page .invoice-items td,
+.invoice-print-page .invoice-bottom td,
+.invoice-print-page .invoice-dc-list,
+.invoice-print-page .invoice-bottom > div > div {
+  background: #fff !important;
+}
+.invoice-print-page .invoice-items tbody tr:nth-child(even) td,
+.invoice-print-page .invoice-items tbody tr:nth-child(odd) td {
+  background: #fff !important;
+}
+.invoice-print-page .invoice-items th {
+  color: #172033 !important;
+  border-color: #8b96a5 !important;
+}
+.invoice-print-page .invoice-bottom table tr:last-child td {
+  background: #fff !important;
+  color: #172033 !important;
+  border-color: #8b96a5 !important;
+}
+@media print {
+  .invoice-print-page {
+    font-size: 9.5px !important;
+    line-height: 1.16 !important;
+  }
+  .invoice-print-page .invoice-items > table:first-child {
+    font-size: 8.5px !important;
+    line-height: 1.14 !important;
+  }
+  .invoice-print-page .invoice-items th,
+  .invoice-print-page .invoice-items td,
+  .invoice-print-page .invoice-bottom td {
+    line-height: 1.14 !important;
+  }
+  .invoice-print-page .invoice-meta .text-\\[10px\\] {
+    font-size: 8.5px !important;
+  }
+  .invoice-print-page .invoice-meta .text-\\[13px\\] {
+    font-size: 10.5px !important;
+  }
+  .invoice-print-page .invoice-dc-list {
+    font-size: 8.5px !important;
+  }
+  .invoice-print-page .invoice-bottom {
+    font-size: 9px !important;
+    line-height: 1.14 !important;
+  }
+}
