@@ -2137,3 +2137,12 @@ body:has([lang="ta"]) [data-sonner-toaster] {
     line-height: 1.14 !important;
   }
 }
+
+
+/* Give invoice item descriptions breathing room without changing the A4
+   page, table columns, or the surrounding invoice sections. */
+.invoice-print-page .invoice-items tbody td {
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  line-height: 1.25 !important;
+}
