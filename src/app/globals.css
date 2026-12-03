@@ -1760,7 +1760,7 @@ body:has([lang="ta"]) [data-sonner-toaster] {
     margin-top:1.5mm !important;
     overflow:hidden !important;
   }
-  .invoice-items > table:first-child { width:100% !important; margin:0 !important; font-size:8px !important; line-height:1.1 !important; }
+  .invoice-items > table:first-child { width:100% !important; margin:0 !important; font-size:8.5px !important; line-height:1.12 !important; }
   .invoice-items-filler {
     display:grid !important;
     grid-template-rows:minmax(0, 1fr) !important;
@@ -1927,14 +1927,29 @@ body:has([lang="ta"]) [data-sonner-toaster] {
 
   .invoice-letterhead { padding: 1.5mm 4mm !important; }
   .invoice-letterhead .dc-print-logo {
-    width: 13mm !important;
-    height: 10mm !important;
-    margin-bottom: 0 !important;
+    width: 17mm !important;
+    height: 13mm !important;
+    margin: 0 auto 0.5mm !important;
     padding: 0 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
   }
-  .invoice-print-page .dc-print-company { font-size: 14px !important; line-height: 1.1 !important; }
-  .invoice-letterhead .text-xs { font-size: 8px !important; line-height: 1.1 !important; }
-  .invoice-title { padding: 1mm 0 !important; font-size: 13px !important; line-height: 1.1 !important; }
+  /* Keep the supplied full-colour invoice logo clear; do not apply the
+     monochrome mask used by the delivery-challan letterhead. */
+  .invoice-letterhead .dc-print-logo img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    background: transparent !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+  .invoice-print-page .dc-print-company { font-size: 15px !important; line-height: 1.12 !important; }
+  .invoice-letterhead .text-xs { font-size: 8.5px !important; line-height: 1.15 !important; }
+  .invoice-title { padding: 1mm 0 !important; font-size: 13.5px !important; line-height: 1.12 !important; }
   .invoice-meta > div { padding: 1.5mm 2mm !important; }
   .invoice-meta .text-\\[10px\\] { font-size: 8px !important; }
   .invoice-meta .text-\\[13px\\] { font-size: 10px !important; }
@@ -1949,8 +1964,8 @@ body:has([lang="ta"]) [data-sonner-toaster] {
     flex: 0 0 auto !important;
     margin-top: 1.5mm !important;
     gap: 1.5mm !important;
-    font-size: 8px !important;
-    line-height: 1.1 !important;
+    font-size: 8.5px !important;
+    line-height: 1.12 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
