@@ -1987,3 +1987,90 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   }
   .invoice-print-page tr { break-inside: avoid !important; page-break-inside: avoid !important; }
 }
+
+
+/* Professional invoice presentation — keeps the existing A4 original/duplicate layout. */
+.invoice-print-page {
+  color: #172033;
+  background: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.invoice-print-page .invoice-letterhead {
+  border-color: #9aa8b8 !important;
+  border-bottom: 2px solid #183153 !important;
+  background: #fff !important;
+  color: #172033 !important;
+}
+.invoice-print-page .invoice-copy-label {
+  color: #52657d !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+  letter-spacing: .16em !important;
+}
+.invoice-print-page .invoice-title {
+  border-color: #9aa8b8 !important;
+  background: #edf2f7 !important;
+  color: #183153 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: .14em !important;
+}
+.invoice-print-page .invoice-meta {
+  border-color: #9aa8b8 !important;
+  background: #fff !important;
+}
+.invoice-print-page .invoice-meta > div {
+  border-color: #c5ced8 !important;
+}
+.invoice-print-page .invoice-meta p {
+  margin-bottom: 2px;
+}
+.invoice-print-page .invoice-meta p:first-child {
+  color: #52657d !important;
+  letter-spacing: .08em;
+}
+.invoice-print-page .invoice-items th {
+  border-color: #183153 !important;
+  background: #183153 !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  padding-top: 5px !important;
+  padding-bottom: 5px !important;
+}
+.invoice-print-page .invoice-items td,
+.invoice-print-page .invoice-bottom td {
+  border-color: #b8c2ce !important;
+}
+.invoice-print-page .invoice-items tbody tr:nth-child(even) td {
+  background: #f5f7fa;
+}
+.invoice-print-page .invoice-items tbody tr:nth-child(odd) td {
+  background: #fff;
+}
+.invoice-print-page .invoice-items-filler > span {
+  border-color: #b8c2ce !important;
+}
+.invoice-print-page .invoice-dc-list {
+  border-color: #b8c2ce !important;
+  background: #f7f9fb;
+}
+.invoice-print-page .invoice-bottom > div > div {
+  border-color: #b8c2ce !important;
+}
+.invoice-print-page .invoice-bottom > div > div > p:first-child {
+  color: #183153;
+  font-weight: 700;
+}
+.invoice-print-page .invoice-bottom table tr:last-child td {
+  border-color: #183153 !important;
+  background: #edf2f7 !important;
+  color: #142b49 !important;
+  font-weight: 800 !important;
+}
+@media screen {
+  .invoice-print-page {
+    box-shadow: 0 5px 22px rgba(15, 35, 60, .12);
+  }
+}
