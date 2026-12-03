@@ -2146,3 +2146,35 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   padding-bottom: 3px !important;
   line-height: 1.25 !important;
 }
+
+
+/* Slightly larger invoice text for easier reading; preserve A4 page geometry. */
+@media print {
+  .invoice-print-page {
+    font-size: 10px !important;
+    line-height: 1.18 !important;
+  }
+  .invoice-print-page .invoice-items > table:first-child {
+    font-size: 9px !important;
+    line-height: 1.18 !important;
+  }
+  .invoice-print-page .invoice-items tbody td {
+    padding-top: 3.2px !important;
+    padding-bottom: 3.2px !important;
+    line-height: 1.22 !important;
+  }
+  .invoice-print-page .invoice-meta .text-\\[10px\\] {
+    font-size: 9px !important;
+  }
+  .invoice-print-page .invoice-meta .text-\\[13px\\] {
+    font-size: 11px !important;
+  }
+  .invoice-print-page .invoice-dc-list {
+    font-size: 9px !important;
+    line-height: 1.18 !important;
+  }
+  .invoice-print-page .invoice-bottom {
+    font-size: 9.5px !important;
+    line-height: 1.18 !important;
+  }
+}
