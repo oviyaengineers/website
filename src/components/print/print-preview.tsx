@@ -23,6 +23,7 @@ export function PrintPreview({
   notes,
   english = false,
   keepZoomVisible = false,
+  mobilePdf = false,
   showBrowserFooterOption = true,
   children,
 }: {
@@ -36,20 +37,30 @@ export function PrintPreview({
   english?: boolean;
   /** Keep the zoom controls with the toolbar while reading the document. */
   keepZoomVisible?: boolean;
+  /** Open the clean PDF from Print on phones and tablets. */
+  mobilePdf?: boolean;
   showBrowserFooterOption?: boolean;
   /** The document itself, in its own print stage. */
   children: React.ReactNode;
 }) {
   const BackIcon = back.close ? X : ArrowLeft;
   const toolbar = (
-    <div className="space-y-3 border-b bg-[#f4f6f9]/95 p-4 backdrop-blur">
+    <div className={`space-y-3 border-b bg-[#f4f6f9]/95 backdrop-blur ${mobilePdf ? "px-2.5 py-3 sm:p-4" : "p-4"}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <Button render={<Link href={back.href} />} variant="outline">
+        <Button
+          render={<Link href={back.href} />}
+          variant="outline"
+          className={mobilePdf ? "h-11 sm:h-9" : undefined}
+        >
           <BackIcon className="h-4 w-4" /> {back.label}
         </Button>
-        <div className="flex flex-wrap items-start justify-end gap-2">
-          {actions ?? <PrintActions english={english} />}
-          {showBrowserFooterOption && <PrintFooterOption />}
+        <div className={`flex flex-wrap items-start justify-end gap-2 ${mobilePdf ? "[&_[data-print-hint]]:hidden" : ""}`}>
+          {actions ?? <PrintActions english={english} mobilePdf={mobilePdf} />}
+          {showBrowserFooterOption && (
+            <div className={mobilePdf ? "hidden sm:contents" : "contents"}>
+              <PrintFooterOption />
+            </div>
+          )}
         </div>
       </div>
       {notes}

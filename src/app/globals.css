@@ -978,6 +978,21 @@
   transform-origin: top left;
 }
 
+@media screen and (max-width: 380px) {
+  body:has(.invoice-print-stage) .print-preview-zoom-controls {
+    gap: 4px;
+    padding-inline: 6px;
+
+    button {
+      padding-inline: 7px;
+    }
+
+    .print-preview-zoom-input {
+      padding-inline: 5px;
+    }
+  }
+}
+
 .invoice-cancelled-mark {
   position: absolute;
   top: 45%;

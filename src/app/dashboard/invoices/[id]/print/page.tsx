@@ -78,6 +78,7 @@ export default async function InvoicePrintPage({ params }: { params: Promise<{ i
       back={{ href: `/dashboard/invoices/${invoice.id}`, label: "Close", close: true }}
       english
       keepZoomVisible
+      mobilePdf
     >
       <div className="invoice-print-stage">
         <InvoiceDocument data={data} />

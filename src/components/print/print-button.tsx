@@ -240,7 +240,7 @@ export function PrintButton({
       {preparing ? (
         <StatusLine status={{ busy: true, error: null }} english={english} />
       ) : (
-        <p className={`basis-full text-xs text-muted-foreground sm:hidden${mobilePdf ? " [@media(pointer:coarse)]:block" : ""}`}>
+        <p data-print-hint className={`basis-full text-xs text-muted-foreground sm:hidden${mobilePdf ? " [@media(pointer:coarse)]:block" : ""}`}>
           {t(mobilePdf ? "dcPrint.mobilePdfPrintHint" : "dcPrint.mobileDirectPrintHint")}
         </p>
       )}
