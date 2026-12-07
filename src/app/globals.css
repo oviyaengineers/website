@@ -1436,7 +1436,7 @@ body:has([lang="ta"]) [data-sonner-toaster] {
 
 /* The logo is a transparent PNG; use its alpha as a mask to print the full
    mark in the same ink color as its copy instead of retaining its old color. */
-.dc-print-sheet .dc-print-logo img {
+.dc-print-logo img {
   background-color: var(--print-ink);
   -webkit-mask-image: url("/logo.png");
   mask-image: url("/logo.png");
@@ -1447,13 +1447,16 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   -webkit-mask-size: contain;
   mask-size: contain;
   object-fit: contain;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
-/* The transparent letterhead asset supplies its own shape and colors. */
-.dc-print-sheet .dc-print-logo-original img {
-  background-color: transparent;
-  -webkit-mask-image: none;
-  mask-image: none;
+/* Use the wide letterhead asset's transparency as a mask, then ink it
+   with the color assigned to each copy. */
+.dc-print-logo-original img {
+  background-color: var(--print-ink);
+  -webkit-mask-image: url("/logo-pdf.png");
+  mask-image: url("/logo-pdf.png");
 }
 
 /* The items section takes whatever height the copy has left, and the filler
