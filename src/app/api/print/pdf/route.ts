@@ -193,6 +193,12 @@ export async function GET(request: NextRequest) {
     if (page.kind !== "DC") {
       await tab.waitForNetworkIdle({ idleTime: 250, timeout: 1_500 }).catch(() => undefined);
     }
+    if (page.kind === "Invoice") {
+      // The invoice HTML can arrive before its fitting component hydrates.
+      await tab.waitForSelector(".invoice-print-copies[data-invoice-fitted]", {
+        timeout: 3_000,
+      }).catch(() => undefined);
+    }
     await tab.evaluate(async () => {
       const images = document.querySelectorAll<HTMLImageElement>(
         ".dc-print-page img, .invoice-print-page img, .dc-list-print img"

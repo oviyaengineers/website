@@ -1,4 +1,5 @@
 import { PrintLetterhead } from "@/components/dc-print-sheet";
+import { InvoicePrintFit } from "@/components/invoice-print-fit";
 import { amountInWords, formatRupees, type InvoiceTotals } from "@/lib/billing";
 import { formatDate } from "@/lib/i18n/dates";
 import type { BuyerSnapshot, CompanyBillingSnapshot } from "@/types/database";
@@ -7,7 +8,7 @@ import type { BuyerSnapshot, CompanyBillingSnapshot } from "@/types/database";
 const COMPANY = "OVIYA ENGINEERS";
 
 /** Every ruled box on the bill: the same plain line as the delivery challan. */
-const CELL = "border border-[#222] px-2 py-[3px]";
+const CELL = "invoice-cell";
 
 export type InvoiceDocumentData = {
   /** GST Bill ON: TAX INVOICE. OFF: BILL, with no GSTIN, HSN/SAC or tax rows. */
@@ -40,7 +41,7 @@ export type InvoiceDocumentData = {
 };
 
 /**
- * The customer-facing bill on one A4 page, shared by the print page (from the
+ * The customer-facing bill in A4 copies, shared by the print page (from the
  * issued invoice's snapshots) and the preview shown before issuing (from the
  * form), so what is reviewed is exactly what prints. No internal DC balance
  * appears here.
@@ -72,7 +73,7 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
     }
   }
 
-  const widths = gst ? [6, 38, 10, 10, 9, 11, 16] : [6, 47, 11, 10, 11, 15];
+  const widths = gst ? [5.5, 40, 9.5, 10.5, 8, 11, 15.5] : [6, 44, 12, 9, 13, 16];
   const headings = gst
     ? ["S.No", "Description", "Material", "HSN/SAC", "Qty", "Rate", "Amount"]
     : ["S.No", "Description", "Material", "Qty", "Rate", "Amount"];
@@ -99,7 +100,7 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
   );
 
   return (
-    <div className="invoice-print-copies" data-print-name={data.number}>
+    <InvoicePrintFit number={data.number}>
       {(["original", "duplicate"] as const).map((copy) => (
       <div key={copy} className={`invoice-print-page dc-print-copy-${copy}`}>
       {data.watermark ? (
@@ -110,12 +111,13 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
         </div>
       ) : null}
 
+      <div className="invoice-print-content">
       {/* The delivery challan's own letterhead, in the same ruled box. */}
-      <header className="invoice-letterhead relative border border-[#222] bg-white px-6 py-2 text-[#172033]">
+      <header className="invoice-letterhead relative border px-6 py-4">
         <div className="invoice-copy-label">{copy === "original" ? "ORIGINAL" : "DUPLICATE"}</div>
         <PrintLetterhead originalLogoColors />
         {gst && (seller?.gstin || seller?.state) ? (
-          <p className="mt-1 text-center text-xs font-semibold">
+          <p className="mt-1 text-center font-semibold">
             {[
               seller?.gstin ? `GSTIN: ${seller.gstin}` : null,
               seller?.state ? `State: ${seller.state}` : null,
@@ -126,16 +128,16 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
         ) : null}
       </header>
 
-      <div className="invoice-title border-x border-b border-[#222] py-1 text-center text-lg font-bold tracking-[0.2em]">
+      <h1 className="invoice-title border-x border-b py-2 text-center font-bold tracking-[0.12em]">
         {gst ? "TAX INVOICE" : "BILL"}
-      </div>
+      </h1>
 
-      <div className="invoice-meta grid grid-cols-[1.35fr_1fr] border-x border-b border-[#222]">
-        <div className="border-r border-[#222] px-2.5 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#475569]">
+      <div className="invoice-details grid grid-cols-[1.25fr_1fr] border-x border-b">
+        <div className="border-r px-4 py-3">
+          <p className="invoice-buyer-label font-semibold uppercase tracking-wide">
             Bill To
           </p>
-          <p className="text-[13px] font-bold">{buyer?.name ?? ""}</p>
+          <p className="invoice-buyer-name font-bold">{buyer?.name ?? ""}</p>
           {buyer?.address ? <p className="whitespace-pre-line">{buyer.address.trim()}</p> : null}
           {gst ? (
             <p>
@@ -145,7 +147,7 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
             <p>State: {buyer.state}</p>
           ) : null}
         </div>
-        <div className="grid grid-cols-[auto_1fr] content-start gap-x-3 gap-y-0.5 px-2.5 py-2">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-4 gap-y-0.5 px-4 py-3">
           {detail(gst ? "Invoice No." : "Bill No.", data.number, true)}
           {detail(gst ? "Invoice Date" : "Bill Date", day(data.invoiceDate))}
           {detail("Billing Month", month)}
@@ -154,10 +156,7 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
         </div>
       </div>
 
-      {/* The items grow to fill the page, so the totals and signature sit at
-          the foot of the sheet whatever the number of lines. */}
-      <div className="invoice-items mt-2 flex flex-1 flex-col">
-        <table className="w-full table-fixed border-collapse text-[10.5px]">
+      <table className="invoice-items w-full table-fixed border-collapse">
           <colgroup>
             {widths.map((width, i) => (
               <col key={i} style={{ width: `${width}%` }} />
@@ -165,8 +164,16 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
           </colgroup>
           <thead>
             <tr>
-              {headings.map((heading) => (
-                <th key={heading} className={`${CELL} text-center font-semibold`}>
+              {headings.map((heading, index) => (
+                <th
+                  key={heading}
+                  scope="col"
+                  className={`${CELL} font-semibold ${
+                    index === 1 ? "text-left" : index >= headings.length - 3 ? "text-right" : "text-center"
+                  }${
+                    heading === "HSN/SAC" ? " invoice-hsn" : ""
+                  }`}
+                >
                   {heading}
                 </th>
               ))}
@@ -178,7 +185,7 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
                 <td className={`${CELL} text-center`}>{index + 1}</td>
                 <td className={CELL}>{line.description}</td>
                 <td className={`${CELL} text-center`}>{line.material ?? "-"}</td>
-                {gst ? <td className={`${CELL} text-center`}>{line.hsn ?? "-"}</td> : null}
+                {gst ? <td className={`${CELL} invoice-hsn text-center`}>{line.hsn ?? "-"}</td> : null}
                 <td className={`${CELL} text-right tabular-nums`}>{line.quantity}</td>
                 <td className={`${CELL} text-right tabular-nums`}>{formatRupees(line.rate)}</td>
                 <td className={`${CELL} text-right tabular-nums`}>{formatRupees(line.amount)}</td>
@@ -189,56 +196,46 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
                 <td className={`${CELL} text-center`}>{data.lines.length + index + 1}</td>
                 <td className={CELL}>{charge.description}</td>
                 <td className={`${CELL} text-center`}>-</td>
-                {gst ? <td className={`${CELL} text-center`}>{charge.hsn ?? "-"}</td> : null}
+                {gst ? <td className={`${CELL} invoice-hsn text-center`}>{charge.hsn ?? "-"}</td> : null}
                 <td className={`${CELL} text-right`}>-</td>
                 <td className={`${CELL} text-right`}>-</td>
                 <td className={`${CELL} text-right tabular-nums`}>{formatRupees(charge.amount)}</td>
               </tr>
             ))}
           </tbody>
-        </table>
-        <div
-          className="invoice-items-filler"
-          aria-hidden="true"
-          style={{ gridTemplateColumns: widths.map((width) => `${width}%`).join(" ") }}
-        >
-          {widths.map((_, index) => (
-            <span key={index} />
-          ))}
-        </div>
-      </div>
+      </table>
 
       {data.dcs.length > 0 ? (
-        <div className="invoice-dc-list mt-2 border border-[#222] px-2.5 py-1 text-[9.5px] leading-snug">
+        <div className="invoice-dc-references border px-4 py-2">
           <span className="font-semibold">DCs covered (Your DC No.): </span>
           {[...new Set(data.dcs.flatMap((dc) => dc.customerDcNumbers).filter(Boolean))].join(", ") ||
             "-"}
         </div>
       ) : null}
 
-      <div className="invoice-bottom mt-2 grid break-inside-avoid grid-cols-[1.25fr_1fr] gap-2">
+      <div className="invoice-footer grid grid-cols-[1.25fr_1fr] gap-2">
         <div className="flex flex-col gap-2">
-          <div className="border border-[#222] px-2.5 py-1.5">
+          <div className="flex flex-col justify-center border px-4 py-3 only:flex-1">
             <p className="font-semibold">Amount in words</p>
             <p>{amountInWords(totals.grandTotal)}</p>
             <p className="mt-0.5 font-semibold">(Labour Charges Only)</p>
           </div>
           {hasBank ? (
-            <div className="border border-[#222] px-2.5 py-1.5">
+            <div className="border px-4 py-3">
               <p className="font-semibold">{"Bank details"}</p>
               {/* Each label stays on the line with its value. */}
               <p>
                 {bankParts.map((part, i) => (
                   <span key={i}>
                     {i > 0 ? " · " : ""}
-                    <span className="whitespace-nowrap">{part}</span>
+                    <span className="inline-block max-w-full align-top">{part}</span>
                   </span>
                 ))}
               </p>
             </div>
           ) : null}
           {seller?.payment_terms || data.notes ? (
-            <div className="border border-[#222] px-2.5 py-1.5">
+            <div className="border px-4 py-3">
               <p className="font-semibold">{"Payment / terms"}</p>
               {seller?.payment_terms ? (
                 <p className="whitespace-pre-line">{seller.payment_terms}</p>
@@ -248,25 +245,29 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
           ) : null}
         </div>
         <div className="flex flex-col gap-2">
-          <table className="w-full border-collapse">
+          <table className="w-full table-fixed border-collapse">
+            <colgroup>
+              <col />
+              <col className="w-[47%]" />
+            </colgroup>
             <tbody>
               {summaryRows.map(([label, value]) => (
                 <tr key={label}>
                   <td className={CELL}>{label}</td>
-                  <td className={`${CELL} w-[38%] text-right tabular-nums`}>
+                  <td className={`${CELL} text-right tabular-nums`}>
                     {formatRupees(value)}
                   </td>
                 </tr>
               ))}
-              <tr>
-                <td className={`${CELL} text-[13px] font-bold`}>Total (₹)</td>
-                <td className={`${CELL} text-right text-[13px] font-bold tabular-nums`}>
+              <tr className="invoice-total font-bold">
+                <td className={CELL}>Total (₹)</td>
+                <td className={`${CELL} text-right tabular-nums`}>
                   {formatRupees(totals.grandTotal)}
                 </td>
               </tr>
             </tbody>
           </table>
-          <div className="flex min-h-20 flex-1 flex-col justify-between border border-[#222] px-2.5 py-1.5 text-center">
+          <div className="invoice-signature flex flex-1 flex-col justify-between border px-4 py-3 text-center">
             <p className="font-semibold">{`For ${COMPANY}`}</p>
             <div>
               {seller?.authorized_signatory ? <p>{seller.authorized_signatory}</p> : null}
@@ -276,7 +277,8 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
         </div>
       </div>
       </div>
+      </div>
       ))}
-    </div>
+    </InvoicePrintFit>
   );
 }

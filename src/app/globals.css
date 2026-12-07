@@ -738,11 +738,7 @@
   }
 }
 
-/* --- Tax invoice, one A4 sheet -------------------------------------------------
-   The customer-facing invoice. On screen it is drawn at A4 width so what fits
-   here fits on paper; in print it takes its own named page with no browser
-   margin, the sheet carrying its own 10mm. Rows do not split across a page
-   break, and a long invoice simply continues onto the next page. */
+/* --- Invoice copies on separate A4 sheets ------------------------------- */
 .invoice-print-stage {
   display: flex;
   justify-content: center;
@@ -752,37 +748,170 @@
 .invoice-print-page {
   position: relative;
   box-sizing: border-box;
-  /* A column the height of the sheet: the items stretch, so the totals and
-     signature sit at the foot of the page like a printed bill book. */
   display: flex;
   flex-direction: column;
   width: 210mm;
-  min-height: 297mm;
+  min-height: 296mm;
   padding: 10mm;
   background: #fff;
   color: #172033;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 11pt;
+  line-height: 1.33;
+  overflow-wrap: anywhere;
 }
 
-.invoice-print-page.dc-print-copy-original {
-  --print-ink: #00843d;
+.invoice-print-content {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  zoom: var(--invoice-scale, 1);
 }
 
-.invoice-print-page.dc-print-copy-duplicate {
-  --print-ink: #10233f;
+@media screen {
+  .invoice-print-page + .invoice-print-page {
+    margin-top: 24px;
+  }
+}
+
+.invoice-letterhead .dc-print-logo {
+  width: 24mm;
+  height: 15mm;
+  padding: 0;
+}
+
+.invoice-letterhead .dc-print-company {
+  font-size: 21pt;
+  line-height: 1.2;
+}
+
+.invoice-letterhead .text-xs,
+.invoice-buyer-label,
+.invoice-dc-references {
+  font-size: 10pt;
 }
 
 .invoice-copy-label {
   position: absolute;
-  top: 8px;
-  right: 12px;
+  top: 12px;
+  right: 16px;
   border: 1px solid currentColor;
-  padding: 2px 8px;
-  font-size: 10px;
+  padding: 4px 10px;
+  font-size: 10pt;
   font-weight: 700;
   letter-spacing: 0.12em;
+}
+
+.invoice-title {
+  font-size: 16pt;
+}
+
+.invoice-buyer-name {
+  font-size: 13pt;
+}
+
+.invoice-items,
+.invoice-dc-references,
+.invoice-footer {
+  margin-top: 3mm;
+}
+
+.invoice-items {
+  /* Distribute available height across the real rows. The table can still
+     grow and break between rows when an invoice needs a continuation. */
+  flex: 1 0 auto;
+}
+
+.invoice-cell {
+  border: 1px solid currentColor;
+  padding: 1.65mm 2mm;
+}
+
+.invoice-items th {
+  height: 9mm;
+}
+
+.invoice-items :is(th, td):first-child,
+.invoice-items :is(th, td).invoice-hsn {
+  padding-inline: 1mm;
+}
+
+.invoice-items td {
+  vertical-align: middle;
+}
+
+.invoice-items:not(:has(tbody tr:nth-child(4))) td {
+  vertical-align: top;
+}
+
+.invoice-items thead,
+.invoice-total {
+  background: color-mix(in srgb, var(--print-ink) 9%, white);
+}
+
+.invoice-items tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--print-ink) 4%, white);
+}
+
+.invoice-total {
+  font-size: 15pt;
+}
+
+.invoice-signature {
+  min-height: 27mm;
+}
+
+/* Leave more room for the content when the regular layout exceeds one sheet. */
+[data-invoice-density="compact"] .invoice-print-content {
+  font-size: 10.5pt;
+  line-height: 1.18;
+
+  .invoice-letterhead,
+  .invoice-details > div,
+  .invoice-footer .border {
+    padding-block: 1.6mm;
+  }
+
+  .invoice-letterhead .dc-print-logo {
+    height: 10mm;
+  }
+
+  .invoice-letterhead .dc-print-company {
+    font-size: 18pt;
+  }
+
+  .invoice-title {
+    padding-block: 1mm;
+    font-size: 14pt;
+  }
+
+  .invoice-details > div {
+    row-gap: 0;
+  }
+
+  .invoice-items,
+  .invoice-dc-references,
+  .invoice-footer {
+    margin-top: 2mm;
+  }
+
+  .invoice-items .invoice-cell,
+  .invoice-footer .invoice-cell {
+    padding-block: 0.5mm;
+  }
+
+  .invoice-footer,
+  .invoice-footer > div {
+    gap: 1.5mm;
+  }
+
+  .invoice-dc-references {
+    padding-block: 1.2mm;
+  }
+
+  .invoice-signature {
+    min-height: 21mm;
+  }
 }
 
 .invoice-print-page .dc-print-logo img {
@@ -889,39 +1018,24 @@
     margin: 10mm;
   }
 
-  /* Safari 18.2+ and current Chromium support @page margins. Zero margin gives
-     their print UI no area for a browser-generated URL/date/page footer. */
+  /* A zero-margin variant gives the browser nowhere to place its own URL,
+     date or page-number footer when the preview option is enabled. */
   @page invoice-a4-no-browser-footer {
     size: A4 portrait;
     margin: 0;
   }
 
-  /* The page name is not inherited by print layout engines. Apply the
-     invoice page setup to the full print-preview ancestry, as the delivery
-     challan does, so Safari does not switch back to the default page between
-     the app shell, preview wrapper and the two invoice copies. */
-  html:has(.invoice-print-page),
-  body:has(.invoice-print-page),
-  body:has(.invoice-print-page) > .fixed:has(.invoice-print-page),
-  body:has(.invoice-print-page) .print-preview-zoom-scroll,
-  body:has(.invoice-print-page) .print-preview-zoom-frame,
-  body:has(.invoice-print-page) .print-preview-zoom-content,
-  body:has(.invoice-print-page) .invoice-print-stage,
-  body:has(.invoice-print-page) .invoice-print-copies,
-  body:has(.invoice-print-page) .invoice-print-page {
+  body:has(.invoice-print-page) {
     page: invoice-a4;
   }
 
-  html:has(body[data-print-browser-footer="hide"] .invoice-print-page),
-  body[data-print-browser-footer="hide"]:has(.invoice-print-page),
-  body[data-print-browser-footer="hide"] > .fixed:has(.invoice-print-page),
-  body[data-print-browser-footer="hide"] .print-preview-zoom-scroll,
-  body[data-print-browser-footer="hide"] .print-preview-zoom-frame,
-  body[data-print-browser-footer="hide"] .print-preview-zoom-content,
-  body[data-print-browser-footer="hide"] .invoice-print-stage,
-  body[data-print-browser-footer="hide"] .invoice-print-copies,
-  body[data-print-browser-footer="hide"] .invoice-print-page {
+  body[data-print-browser-footer="hide"]:has(.invoice-print-page) {
     page: invoice-a4-no-browser-footer;
+  }
+
+  body:has(.invoice-print-stage) .dashboard-page-zoom-content > div {
+    /* The invoice already accounts for the full printable area. */
+    padding: 0 !important;
   }
 
   .invoice-print-stage {
@@ -952,67 +1066,32 @@
   }
 
   .invoice-print-page {
-    box-sizing: border-box !important;
-    width: 100% !important;
-    /* Fix each copy to the printable A4 content height. A min-height alone
-       lets the flex column grow and paginate its filler table onto another
-       sheet, separating the totals from the invoice. */
-    height: 276mm !important;
-    min-height: 276mm !important;
-    max-height: 276mm !important;
+    width: 190mm;
+    max-width: 100%;
+    /* The sheet less its 10mm margins, and a hair under it, so rounding
+       never spills a blank second page. Taller content is never clipped: it
+       flows on rather than being cut. */
+    min-height: 276mm;
     padding: 0;
-    overflow: hidden !important;
     box-shadow: none !important;
   }
 
-  /* Do not use a stretched filler table in print: iOS Safari fragments
-     that table across sheets even when its parent has a fixed height.
-     Keep the real item rows together and let the invoice footer sit at the
-     bottom of the fixed A4 sheet. */
-  .invoice-items {
-    flex: 0 0 auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-  }
-
-  .invoice-items-filler {
-    display: none !important;
-  }
-
-  .invoice-bottom {
-    margin-top: auto !important;
-    flex: 0 0 auto !important;
-  }
-
-  /* Keep the bill's own 10mm safe area when the browser page margin is zero. */
+  /* The footerless page has no printer margin, so retain the bill's 10mm
+     inset inside the document itself. */
   body[data-print-browser-footer="hide"] .invoice-print-page {
-    height: 296mm !important;
-    min-height: 296mm !important;
-    max-height: 296mm !important;
+    width: 210mm;
+    min-height: 296mm;
     padding: 10mm;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
 
-  /* One forced break, after ORIGINAL only. Applying a break both after
-     ORIGINAL and before DUPLICATE can create an empty sheet in iOS print. */
-  .invoice-print-page {
-    break-inside: avoid-page;
-    page-break-inside: avoid;
-    break-before: auto !important;
+  .invoice-print-page + .invoice-print-page {
+    break-before: page;
+    page-break-before: always;
   }
 
-  .invoice-print-page.dc-print-copy-original {
-    break-after: page;
-    page-break-after: always;
-  }
-
-  .invoice-print-page.dc-print-copy-duplicate {
-    break-after: auto;
-    page-break-after: auto;
-  }
-
-  .invoice-print-page tr {
+  .invoice-print-page :is(tr, .invoice-letterhead, .invoice-details, .invoice-footer) {
     break-inside: avoid;
   }
 }
@@ -1652,529 +1731,8 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   font-weight: 700 !important;
 }
 
-.invoice-print-page,
-.invoice-print-page *:not(.invoice-cancelled-mark) {
-  font-weight: 700 !important;
-}
-.invoice-print-page {
-  font-size: 12.5px;
-}
-/* The bill's own fixed sizes, each one step up with it. */
-.invoice-print-page .text-\[9\.5px\] {
-  font-size: 10.5px !important;
-}
-.invoice-print-page .text-\[10px\] {
-  font-size: 11px !important;
-}
-.invoice-print-page .text-\[10\.5px\] {
-  font-size: 11.5px !important;
-}
-.invoice-print-page .text-xs {
-  font-size: 13px !important;
-}
-.invoice-print-page .text-\[13px\] {
-  font-size: 14px !important;
-}
-.invoice-print-page .text-lg {
-  font-size: 19px !important;
-}
-.invoice-print-page .dc-print-company {
-  font-size: 21px !important;
-}
-/* Keep item columns and the outside boundary, without horizontal rules between numbered rows. */
-.dc-print-sheet .dc-print-items table tbody td,
-.invoice-items > table:first-child tbody td {
+/* Keep the item columns and outside edges on challans. */
+.dc-print-sheet .dc-print-items table tbody td {
   border-top: 0 !important;
   border-bottom: 0 !important;
-}
-
-/* One authoritative print layout for the two-copy A4 invoice.
-   Grid gives the item area the exact remaining page height and keeps the
-   totals/signature on the same sheet as the item table. */
-@media print {
-  @page invoice-a4 { size: A4 portrait; margin: 10mm; }
-  @page invoice-a4-no-browser-footer { size: A4 portrait; margin: 0; }
-
-  html:has(.invoice-print-page),
-  body:has(.invoice-print-page),
-  body:has(.invoice-print-page) .print-preview-zoom-scroll,
-  body:has(.invoice-print-page) .print-preview-zoom-frame,
-  body:has(.invoice-print-page) .print-preview-zoom-content,
-  body:has(.invoice-print-page) .invoice-print-stage,
-  body:has(.invoice-print-page) .invoice-print-copies,
-  body:has(.invoice-print-page) .invoice-print-page {
-    page: invoice-a4;
-  }
-
-  body[data-print-browser-footer="hide"]:has(.invoice-print-page),
-  body[data-print-browser-footer="hide"] .print-preview-zoom-scroll,
-  body[data-print-browser-footer="hide"] .print-preview-zoom-frame,
-  body[data-print-browser-footer="hide"] .print-preview-zoom-content,
-  body[data-print-browser-footer="hide"] .invoice-print-stage,
-  body[data-print-browser-footer="hide"] .invoice-print-copies,
-  body[data-print-browser-footer="hide"] .invoice-print-page {
-    page: invoice-a4-no-browser-footer;
-  }
-
-  .invoice-print-stage { display:block !important; width:190mm !important; margin:0 !important; padding:0 !important; }
-  .print-preview-zoom-controls { display:none !important; }
-  .print-preview-zoom-scroll { width:auto !important; height:auto !important; padding:0 !important; overflow:visible !important; }
-  .print-preview-zoom-frame,
-  .print-preview-zoom-content { position:static !important; width:190mm !important; height:auto !important; min-height:0 !important; margin:0 !important; transform:none !important; }
-  .invoice-print-copies { display:block !important; width:190mm !important; margin:0 !important; padding:0 !important; }
-
-  .invoice-print-page {
-    display:grid !important;
-    grid-template-columns:minmax(0, 1fr) !important;
-    grid-template-rows:auto auto auto minmax(0, 1fr) auto auto !important;
-    box-sizing:border-box !important;
-    width:190mm !important;
-    height:277mm !important;
-    min-height:277mm !important;
-    max-height:277mm !important;
-    margin:0 !important;
-    padding:0 !important;
-    overflow:hidden !important;
-    box-shadow:none !important;
-    break-inside:avoid-page !important;
-    page-break-inside:avoid !important;
-    font-size:9px !important;
-    line-height:1.15 !important;
-  }
-
-  .invoice-letterhead { padding:1.5mm 4mm !important; }
-  .invoice-letterhead .dc-print-logo { width:13mm !important; height:10mm !important; margin-bottom:0 !important; padding:0 !important; }
-  .invoice-print-page .dc-print-company { font-size:14px !important; line-height:1.1 !important; }
-  .invoice-letterhead .text-xs { font-size:8px !important; line-height:1.1 !important; }
-  .invoice-title { padding:1mm 0 !important; font-size:13px !important; line-height:1.1 !important; }
-  .invoice-meta > div { padding:1.5mm 2mm !important; }
-  .invoice-meta .text-\\[10px\\] { font-size:8px !important; }
-  .invoice-meta .text-\\[13px\\] { font-size:10px !important; }
-
-  .invoice-items {
-    display:grid !important;
-    grid-template-rows:auto minmax(8mm, 1fr) !important;
-    grid-template-columns:minmax(0, 1fr) !important;
-    min-height:0 !important;
-    height:auto !important;
-    margin-top:1.5mm !important;
-    overflow:hidden !important;
-  }
-  .invoice-items > table:first-child { width:100% !important; margin:0 !important; font-size:8.5px !important; line-height:1.12 !important; }
-  .invoice-items-filler {
-    display:grid !important;
-    grid-template-rows:minmax(0, 1fr) !important;
-    min-height:8mm !important;
-    width:100% !important;
-    height:100% !important;
-    visibility:visible !important;
-  }
-  .invoice-items-filler > span {
-    display:block !important;
-    min-width:0 !important;
-    min-height:100% !important;
-    border-left:0.25mm solid #222 !important;
-    border-right:0.25mm solid #222 !important;
-    border-bottom:0.25mm solid #222 !important;
-  }
-
-  .invoice-print-page .invoice-items th,
-  .invoice-print-page .invoice-items td,
-  .invoice-bottom td { padding:1px 2px !important; line-height:1.1 !important; }
-
-  .invoice-dc-list { margin-top:1.5mm !important; padding:1mm 2mm !important; font-size:8px !important; line-height:1.1 !important; }
-  .invoice-bottom {
-    display:grid !important;
-    margin-top:1.5mm !important;
-    gap:1.5mm !important;
-    font-size:8px !important;
-    line-height:1.1 !important;
-    break-inside:avoid !important;
-    page-break-inside:avoid !important;
-  }
-  .invoice-bottom > div { gap:1.5mm !important; }
-  .invoice-bottom > div > div { padding:1mm 2mm !important; }
-  .invoice-bottom .min-h-20 { min-height:14mm !important; }
-
-  .invoice-print-page.dc-print-copy-original { break-before:auto !important; page-break-before:auto !important; break-after:auto !important; page-break-after:auto !important; }
-  .invoice-print-page.dc-print-copy-duplicate { break-before:page !important; page-break-before:always !important; break-after:auto !important; page-break-after:auto !important; }
-  .invoice-print-page tr { break-inside:avoid; page-break-inside:avoid; }
-}
-
-
-/* Final invoice print override: use the physical A4 sheet as the page box.
-   Earlier invoice rules used a 190 x 277mm content box inside browser page
-   margins; mobile print engines could paginate the bottom section separately.
-   A zero-margin A4 page with 10mm internal padding gives each copy one exact
-   210 x 297mm page and keeps the footer inside that page. */
-@media print {
-  @page invoice-a4,
-  @page invoice-a4-no-browser-footer {
-    size: A4 portrait;
-    margin: 0;
-  }
-
-  html:has(.invoice-print-page),
-  body:has(.invoice-print-page),
-  body:has(.invoice-print-page) .print-preview-zoom-scroll,
-  body:has(.invoice-print-page) .print-preview-zoom-frame,
-  body:has(.invoice-print-page) .print-preview-zoom-content,
-  body:has(.invoice-print-page) .invoice-print-stage,
-  body:has(.invoice-print-page) .invoice-print-copies,
-  body:has(.invoice-print-page) .invoice-print-page {
-    page: invoice-a4 !important;
-  }
-
-  body[data-print-browser-footer="hide"]:has(.invoice-print-page),
-  body[data-print-browser-footer="hide"] .print-preview-zoom-scroll,
-  body[data-print-browser-footer="hide"] .print-preview-zoom-frame,
-  body[data-print-browser-footer="hide"] .print-preview-zoom-content,
-  body[data-print-browser-footer="hide"] .invoice-print-stage,
-  body[data-print-browser-footer="hide"] .invoice-print-copies,
-  body[data-print-browser-footer="hide"] .invoice-print-page {
-    page: invoice-a4-no-browser-footer !important;
-  }
-
-  .invoice-print-stage {
-    display: block !important;
-    width: 210mm !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  .print-preview-zoom-scroll {
-    width: auto !important;
-    height: auto !important;
-    padding: 0 !important;
-    overflow: visible !important;
-  }
-
-  .print-preview-zoom-frame,
-  .print-preview-zoom-content {
-    position: static !important;
-    width: 210mm !important;
-    height: auto !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    transform: none !important;
-  }
-
-  .invoice-print-copies {
-    display: block !important;
-    width: 210mm !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  .invoice-print-page {
-    display: flex !important;
-    flex-direction: column !important;
-    box-sizing: border-box !important;
-    width: 210mm !important;
-    height: 297mm !important;
-    min-height: 297mm !important;
-    max-height: 297mm !important;
-    margin: 0 !important;
-    padding: 10mm !important;
-    overflow: hidden !important;
-    box-shadow: none !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-    font-size: 9px !important;
-    line-height: 1.15 !important;
-  }
-
-  .invoice-items {
-    display: flex !important;
-    flex: 1 1 0 !important;
-    flex-direction: column !important;
-    min-height: 0 !important;
-    height: auto !important;
-    margin-top: 1.5mm !important;
-    overflow: hidden !important;
-  }
-
-  .invoice-items > table:first-child {
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    margin: 0 !important;
-    font-size: 8px !important;
-    line-height: 1.1 !important;
-  }
-
-  .invoice-items-filler {
-    display: grid !important;
-    flex: 1 1 0 !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    align-items: stretch !important;
-    min-height: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    visibility: visible !important;
-  }
-
-  .invoice-items-filler > span {
-    display: block !important;
-    align-self: stretch !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    box-sizing: border-box !important;
-    border-left: 0.25mm solid #222 !important;
-    border-right: 0.25mm solid #222 !important;
-    border-bottom: 0.25mm solid #222 !important;
-  }
-
-  .invoice-letterhead { padding: 1.5mm 4mm !important; }
-  .invoice-letterhead .dc-print-logo {
-    width: 17mm !important;
-    height: 13mm !important;
-    margin: 0 auto 0.5mm !important;
-    padding: 0 !important;
-    border: 0 !important;
-    outline: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-  /* Keep the supplied full-colour invoice logo clear; do not apply the
-     monochrome mask used by the delivery-challan letterhead. */
-  .invoice-letterhead .dc-print-logo img {
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: contain !important;
-    background: transparent !important;
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
-  }
-  .invoice-print-page .dc-print-company { font-size: 15px !important; line-height: 1.12 !important; }
-  .invoice-letterhead .text-xs { font-size: 8.5px !important; line-height: 1.15 !important; }
-  .invoice-title { padding: 1mm 0 !important; font-size: 13.5px !important; line-height: 1.12 !important; }
-  .invoice-meta > div { padding: 1.5mm 2mm !important; }
-  .invoice-meta .text-\\[10px\\] { font-size: 8px !important; }
-  .invoice-meta .text-\\[13px\\] { font-size: 10px !important; }
-
-  .invoice-print-page .invoice-items th,
-  .invoice-print-page .invoice-items td,
-  .invoice-bottom td { padding: 1px 2px !important; line-height: 1.1 !important; }
-
-  .invoice-dc-list { margin-top: 1.5mm !important; padding: 1mm 2mm !important; font-size: 8px !important; line-height: 1.1 !important; }
-  .invoice-bottom {
-    display: grid !important;
-    flex: 0 0 auto !important;
-    margin-top: 1.5mm !important;
-    gap: 1.5mm !important;
-    font-size: 8.5px !important;
-    line-height: 1.12 !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-  .invoice-bottom > div { gap: 1.5mm !important; }
-  .invoice-bottom > div > div { padding: 1mm 2mm !important; }
-  .invoice-bottom .min-h-20 { min-height: 14mm !important; }
-
-  .invoice-print-page.dc-print-copy-original {
-    break-before: auto !important;
-    page-break-before: auto !important;
-    break-after: page !important;
-    page-break-after: always !important;
-  }
-  .invoice-print-page.dc-print-copy-duplicate {
-    break-before: auto !important;
-    page-break-before: auto !important;
-    break-after: auto !important;
-    page-break-after: auto !important;
-  }
-  .invoice-print-page tr { break-inside: avoid !important; page-break-inside: avoid !important; }
-}
-
-
-/* Professional invoice presentation — keeps the existing A4 original/duplicate layout. */
-.invoice-print-page {
-  color: #172033;
-  background: #fff;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 10px;
-  line-height: 1.35;
-}
-.invoice-print-page .invoice-letterhead {
-  border-color: #9aa8b8 !important;
-  border-bottom: 2px solid #183153 !important;
-  background: #fff !important;
-  color: #172033 !important;
-}
-.invoice-print-page .invoice-copy-label {
-  color: #52657d !important;
-  font-size: 8px !important;
-  font-weight: 700 !important;
-  letter-spacing: .16em !important;
-}
-.invoice-print-page .invoice-title {
-  border-color: #9aa8b8 !important;
-  background: #edf2f7 !important;
-  color: #183153 !important;
-  font-size: 15px !important;
-  font-weight: 800 !important;
-  letter-spacing: .14em !important;
-}
-.invoice-print-page .invoice-meta {
-  border-color: #9aa8b8 !important;
-  background: #fff !important;
-}
-.invoice-print-page .invoice-meta > div {
-  border-color: #c5ced8 !important;
-}
-.invoice-print-page .invoice-meta p {
-  margin-bottom: 2px;
-}
-.invoice-print-page .invoice-meta p:first-child {
-  color: #52657d !important;
-  letter-spacing: .08em;
-}
-.invoice-print-page .invoice-items th {
-  border-color: #183153 !important;
-  background: #183153 !important;
-  color: #fff !important;
-  font-weight: 700 !important;
-  padding-top: 5px !important;
-  padding-bottom: 5px !important;
-}
-.invoice-print-page .invoice-items td,
-.invoice-print-page .invoice-bottom td {
-  border-color: #b8c2ce !important;
-}
-.invoice-print-page .invoice-items tbody tr:nth-child(even) td {
-  background: #f5f7fa;
-}
-.invoice-print-page .invoice-items tbody tr:nth-child(odd) td {
-  background: #fff;
-}
-.invoice-print-page .invoice-items-filler > span {
-  border-color: #b8c2ce !important;
-}
-.invoice-print-page .invoice-dc-list {
-  border-color: #b8c2ce !important;
-  background: #f7f9fb;
-}
-.invoice-print-page .invoice-bottom > div > div {
-  border-color: #b8c2ce !important;
-}
-.invoice-print-page .invoice-bottom > div > div > p:first-child {
-  color: #183153;
-  font-weight: 700;
-}
-.invoice-print-page .invoice-bottom table tr:last-child td {
-  border-color: #183153 !important;
-  background: #edf2f7 !important;
-  color: #142b49 !important;
-  font-weight: 800 !important;
-}
-@media screen {
-  .invoice-print-page {
-    box-shadow: 0 5px 22px rgba(15, 35, 60, .12);
-  }
-}
-
-
-/* Invoice copy distinction and cleaner unfilled print styling.
-   Colour is limited to the ORIGINAL/DUPLICATE lettering; all bill cells stay white. */
-.invoice-print-page.dc-print-copy-original .invoice-copy-label {
-  color: #16803c !important;
-  font-size: 10px !important;
-  font-weight: 800 !important;
-}
-.invoice-print-page.dc-print-copy-duplicate .invoice-copy-label {
-  color: #183153 !important;
-  font-size: 10px !important;
-  font-weight: 800 !important;
-}
-.invoice-print-page .invoice-title,
-.invoice-print-page .invoice-items th,
-.invoice-print-page .invoice-items td,
-.invoice-print-page .invoice-bottom td,
-.invoice-print-page .invoice-dc-list,
-.invoice-print-page .invoice-bottom > div > div {
-  background: #fff !important;
-}
-.invoice-print-page .invoice-items tbody tr:nth-child(even) td,
-.invoice-print-page .invoice-items tbody tr:nth-child(odd) td {
-  background: #fff !important;
-}
-.invoice-print-page .invoice-items th {
-  color: #172033 !important;
-  border-color: #8b96a5 !important;
-}
-.invoice-print-page .invoice-bottom table tr:last-child td {
-  background: #fff !important;
-  color: #172033 !important;
-  border-color: #8b96a5 !important;
-}
-@media print {
-  .invoice-print-page {
-    font-size: 9.5px !important;
-    line-height: 1.16 !important;
-  }
-  .invoice-print-page .invoice-items > table:first-child {
-    font-size: 8.5px !important;
-    line-height: 1.14 !important;
-  }
-  .invoice-print-page .invoice-items th,
-  .invoice-print-page .invoice-items td,
-  .invoice-print-page .invoice-bottom td {
-    line-height: 1.14 !important;
-  }
-  .invoice-print-page .invoice-meta .text-\\[10px\\] {
-    font-size: 8.5px !important;
-  }
-  .invoice-print-page .invoice-meta .text-\\[13px\\] {
-    font-size: 10.5px !important;
-  }
-  .invoice-print-page .invoice-dc-list {
-    font-size: 8.5px !important;
-  }
-  .invoice-print-page .invoice-bottom {
-    font-size: 9px !important;
-    line-height: 1.14 !important;
-  }
-}
-
-
-/* Give invoice item descriptions breathing room without changing the A4
-   page, table columns, or the surrounding invoice sections. */
-.invoice-print-page .invoice-items tbody td {
-  padding-top: 3px !important;
-  padding-bottom: 3px !important;
-  line-height: 1.25 !important;
-}
-
-
-/* Slightly larger invoice text for easier reading; preserve A4 page geometry. */
-@media print {
-  .invoice-print-page {
-    font-size: 10px !important;
-    line-height: 1.18 !important;
-  }
-  .invoice-print-page .invoice-items > table:first-child {
-    font-size: 9px !important;
-    line-height: 1.18 !important;
-  }
-  .invoice-print-page .invoice-items tbody td {
-    padding-top: 3.2px !important;
-    padding-bottom: 3.2px !important;
-    line-height: 1.22 !important;
-  }
-  .invoice-print-page .invoice-meta .text-\\[10px\\] {
-    font-size: 9px !important;
-  }
-  .invoice-print-page .invoice-meta .text-\\[13px\\] {
-    font-size: 11px !important;
-  }
-  .invoice-print-page .invoice-dc-list {
-    font-size: 9px !important;
-    line-height: 1.18 !important;
-  }
-  .invoice-print-page .invoice-bottom {
-    font-size: 9.5px !important;
-    line-height: 1.18 !important;
-  }
 }

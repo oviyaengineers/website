@@ -4,8 +4,8 @@ import { InvoiceDocument, type InvoiceDocumentData } from "@/components/invoice-
 import { fetchInvoiceDetail } from "@/lib/billing-data";
 
 /**
- * The customer-facing document, one A4 page: a TAX INVOICE when GST Bill is
- * ON, or a plain BILL when it is OFF, with no GSTIN, HSN/SAC or tax rows.
+ * The customer-facing document in Original and Duplicate A4 copies.
+ * GST Bill ON prints a TAX INVOICE; OFF prints a plain BILL.
  *
  * Seller and buyer come from the snapshots taken when the invoice was issued,
  * so a reprint matches the original even after Settings or the customer change.
@@ -78,7 +78,7 @@ export default async function InvoicePrintPage({ params }: { params: Promise<{ i
       back={{ href: `/dashboard/invoices/${invoice.id}`, label: "Close", close: true }}
       english
     >
-      <div className="invoice-print-stage invoice-preview-stage">
+      <div className="invoice-print-stage">
         <InvoiceDocument data={data} />
       </div>
     </PrintPreview>
