@@ -219,7 +219,7 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
           <div className="flex flex-col justify-center border px-4 py-3 only:flex-1">
             <p className="font-semibold">Amount in words</p>
             <p>{amountInWords(totals.grandTotal)}</p>
-            <p className="mt-0.5 font-semibold">(Labour Charges Only)</p>
+            <p className="mt-auto pt-4 font-semibold">(Labour Charges Only)</p>
           </div>
           {hasBank ? (
             <div className="border px-4 py-3">
