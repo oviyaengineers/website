@@ -45,8 +45,8 @@ export function PrintPreview({
 }) {
   const BackIcon = back.close ? X : ArrowLeft;
   const toolbar = (
-    <div className={`space-y-3 border-b bg-[#f4f6f9]/95 backdrop-blur ${mobilePdf ? "px-2.5 py-3 sm:p-4" : "p-4"}`}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <div className={`space-y-3 border-b bg-[#f4f6f9]/95 backdrop-blur ${mobilePdf ? "px-1.5 py-3 sm:p-4" : "p-4"}`}>
+      <div className={`flex flex-wrap items-start justify-between ${mobilePdf ? "gap-1 sm:gap-2" : "gap-2"}`}>
         <Button
           render={<Link href={back.href} />}
           variant="outline"
@@ -54,7 +54,7 @@ export function PrintPreview({
         >
           <BackIcon className="h-4 w-4" /> {back.label}
         </Button>
-        <div className={`flex flex-wrap items-start justify-end gap-2 ${mobilePdf ? "[&_[data-print-hint]]:hidden" : ""}`}>
+        <div className={`flex flex-wrap items-start justify-end ${mobilePdf ? "gap-1 sm:gap-2 [&_[data-print-hint]]:hidden" : "gap-2"}`}>
           {actions ?? <PrintActions english={english} mobilePdf={mobilePdf} />}
           {showBrowserFooterOption && (
             <div className={mobilePdf ? "hidden sm:contents" : "contents"}>

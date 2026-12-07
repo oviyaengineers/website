@@ -978,6 +978,13 @@
   transform-origin: top left;
 }
 
+@media screen and (max-width: 639px) {
+  html:has(.invoice-print-stage),
+  body:has(.invoice-print-stage) {
+    overflow: hidden;
+  }
+}
+
 @media screen and (max-width: 380px) {
   body:has(.invoice-print-stage) .print-preview-zoom-controls {
     gap: 4px;
