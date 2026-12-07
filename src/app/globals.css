@@ -1848,3 +1848,18 @@ body:has([lang="ta"]) [data-sonner-toaster] {
 .dc-print-sheet-single:has(.dc-print-items-table tbody tr:nth-child(5)) .dc-print-items-table td {
   padding: 0.45mm 0.45mm !important;
 }
+
+/* Combined DC copies: improve the line table's readability and give a short
+   two-item selection taller rows, leaving the existing DC filler below them. */
+.dc-print-sheet-combined .dc-print-items-table {
+  font-size: 8pt !important;
+}
+
+.dc-print-sheet-combined .dc-print-items-table th,
+.dc-print-sheet-combined .dc-print-items-table td {
+  line-height: 1.2;
+}
+
+.dc-print-sheet-combined[data-item-count="2"] .dc-print-items-table tbody tr {
+  height: 11mm;
+}
