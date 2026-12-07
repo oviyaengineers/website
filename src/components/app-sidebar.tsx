@@ -478,7 +478,7 @@ export function AppSidebar({
         <form action={logoutAction}>
           <SidebarMenuButton
             type="submit"
-            className="h-11 w-full text-slate-600 hover:text-white md:h-8"
+            className="h-11 w-full rounded-lg text-sm text-slate-700 hover:bg-slate-100 hover:text-slate-950 md:h-9"
           >
             <LogOut className="text-rose-700" />
             <span>{t("nav.logOut")}</span>
