@@ -1,10 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
+import { readAllRows } from "@/lib/supabase/read-rows";
 import { fetchDcRows } from "@/lib/dc-rows";
 import { parseMonthInput } from "@/lib/billing";
 import { effectiveScrapRate, fetchWeightLinesAndRatePeriods } from "@/lib/weight-data";
+import { liveLinesForScrapReport } from "@/lib/weight-lines";
 import { gramsToMilligrams, scrapFigures, scrapValueFromWeight } from "@/lib/weight";
 import { statementDate } from "@/lib/customer-statement";
-import type { WeightScrapArchiveRow } from "@/types/database";
 
 export type ReportPeriod = {
   range: "month" | "dates";
@@ -111,57 +112,35 @@ export async function fetchBillingScrapReport(
   const [
     allDcRows,
     { lines: weightLines, periods: ratePeriods },
-    invoicesResult,
-    customersResult,
-    archiveResult,
-    mastersResult,
+    issuedInvoices,
+    customers,
+    archiveRows,
+    masters,
+    rateRows,
   ] =
     await Promise.all([
       fetchDcRows(),
-      fetchWeightLinesAndRatePeriods(),
-      supabase
-        .from("invoices")
-        .select("id, invoice_number, invoice_date, customer_id, grand_total, gst_bill")
-        .eq("status", "issued")
-        .gte("invoice_date", from)
-        .lte("invoice_date", to)
-        .order("invoice_date", { ascending: false }),
-      supabase.from("customers").select("id, name"),
-      supabase
-        .from("weight_scrap_archive")
-        .select("*")
-        .gte("dc_date", from)
-        .lte("dc_date", to)
-        .order("dc_date", { ascending: false }),
-      supabase.from("weight_master").select("id, rough_weight_g, finished_weight_g").eq("is_active", true),
+      fetchWeightLinesAndRatePeriods({ from, to }),
+      readAllRows(
+        supabase.from("invoices")
+          .select("id, invoice_number, invoice_date, customer_id, grand_total, gst_bill")
+          .eq("status", "issued").gte("invoice_date", from).lte("invoice_date", to)
+          .order("invoice_date", { ascending: false }).order("id"),
+        "Report invoices"
+      ),
+      readAllRows(supabase.from("customers").select("id, name").order("id"), "Report customers"),
+      readAllRows(
+        supabase.from("weight_scrap_archive").select("*").gte("dc_date", from).lte("dc_date", to)
+          .order("dc_date", { ascending: false }).order("id"),
+        "Report scrap archive"
+      ),
+      readAllRows(supabase.from("weight_master").select("id, rough_weight_g, finished_weight_g").eq("is_active", true).order("id"), "Report weight master"),
+      readAllRows(supabase.from("component_rates").select("component_id, material, rate").order("component_id").order("material"), "Report work rates"),
     ]);
-
-  for (const [name, error] of [
-    ["invoices", invoicesResult.error],
-    ["customers", customersResult.error],
-    ["scrap archive", archiveResult.error],
-    ["weight master", mastersResult.error],
-  ] as const) {
-    if (error) throw new Error(`Billing & Scrap Report: ${name}: ${error.message}`);
-  }
 
   const dcRows = allDcRows.filter((row) => row.dcDate >= from && row.dcDate <= to);
-  const itemIds = dcRows.map((row) => row.id);
-  const [{ data: itemLinks, error: itemLinksError }, { data: rateRows, error: rateError }] =
-    await Promise.all([
-      itemIds.length
-        ? supabase.from("delivery_challan_items").select("id, component_id").in("id", itemIds)
-        : Promise.resolve({ data: [], error: null }),
-      supabase.from("component_rates").select("component_id, material, rate"),
-    ]);
-  if (itemLinksError) throw new Error(`Billing & Scrap Report: DC items: ${itemLinksError.message}`);
-  if (rateError) throw new Error(`Billing & Scrap Report: rates: ${rateError.message}`);
-
-  const componentByItem = new Map(
-    (itemLinks ?? []).map((item) => [item.id, item.component_id as string | null])
-  );
   const rateByComponentMaterial = new Map(
-    (rateRows ?? []).map((row) => [`${row.component_id}|${row.material}`, Number(row.rate)])
+    rateRows.map((row) => [`${row.component_id}|${row.material}`, Number(row.rate)])
   );
   const rowsByDc = new Map<string, typeof dcRows>();
   for (const row of dcRows) {
@@ -172,9 +151,8 @@ export async function fetchBillingScrapReport(
 
   const dcs = [...rowsByDc.entries()].map(([id, rows]): BillingScrapDc => {
     const lines = rows.map((row): BillingScrapDcLine => {
-      const componentId = componentByItem.get(row.id);
-      const rateValue = componentId
-        ? rateByComponentMaterial.get(`${componentId}|${row.material ?? ""}`)
+      const rateValue = row.componentId
+        ? rateByComponentMaterial.get(`${row.componentId}|${row.material ?? ""}`)
         : undefined;
       const rate = rateValue !== undefined && Number.isFinite(rateValue) ? rateValue : null;
       return {
@@ -201,8 +179,8 @@ export async function fetchBillingScrapReport(
   });
   dcs.sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number));
 
-  const customerById = new Map((customersResult.data ?? []).map((customer) => [customer.id, customer.name]));
-  const invoices = (invoicesResult.data ?? []).map((invoice): BillingScrapInvoice => ({
+  const customerById = new Map(customers.map((customer) => [customer.id, customer.name]));
+  const invoices = issuedInvoices.map((invoice): BillingScrapInvoice => ({
     id: invoice.id,
     number: invoice.invoice_number,
     date: invoice.invoice_date,
@@ -211,16 +189,8 @@ export async function fetchBillingScrapReport(
     total: Number(invoice.grand_total),
   }));
 
-  const archiveRows = (archiveResult.data ?? []) as WeightScrapArchiveRow[];
-  // A reset archives the exact weight-record ID before deleting it. If a live
-  // row with that same ID is still returned (for example, while the view has
-  // not caught up), count the archived snapshot only once. A later re-record
-  // has a different weight ID and remains a separate report line.
-  const archivedWeightIds = new Set(archiveRows.map((row) => row.source_weight_id));
-  const activeMasters = new Map((mastersResult.data ?? []).map((master) => [master.id, master]));
-  const activeScrap: BillingScrapLine[] = weightLines
-    .filter((line) => line.dcDate >= from && line.dcDate <= to)
-    .filter((line) => !line.recorded || !archivedWeightIds.has(line.recorded.id))
+  const activeMasters = new Map(masters.map((master) => [master.id, master]));
+  const activeScrap: BillingScrapLine[] = liveLinesForScrapReport(weightLines, archiveRows)
     .map((line) => {
       const { recorded } = line;
       const master = recorded?.masterId ? activeMasters.get(recorded.masterId) : undefined;

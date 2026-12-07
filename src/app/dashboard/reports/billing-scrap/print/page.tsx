@@ -33,7 +33,12 @@ export default async function BillingScrapReportPrintPage({
   ).toString();
 
   return (
-    <PrintPreview back={{ href: `/dashboard/reports/billing-scrap?${backQuery}`, label: "Back" }} english>
+    <PrintPreview
+      back={{ href: `/dashboard/reports/billing-scrap?${backQuery}`, label: "Back" }}
+      english
+      keepZoomVisible
+      mobilePdf
+    >
       <div className="report-print-stage">
         <BillingScrapReportDocument report={report} period={period} />
       </div>

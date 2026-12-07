@@ -738,6 +738,52 @@
   }
 }
 
+/* Measure with the same A4 safety gap on screen as on paper. */
+.dc-print-page-single[data-dc-layout="half"] {
+  height: 295.5mm;
+}
+
+/* Start with room for all rows. Short copies can share a sheet after fitting. */
+.dc-print-page-single:not([data-dc-layout="half"]) {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  break-inside: auto !important;
+
+  > .dc-print-cut {
+    display: none;
+  }
+
+  > .dc-print-sheet-single {
+    position: static !important;
+    height: auto !important;
+    min-height: 295.5mm !important;
+    max-height: none !important;
+    overflow: visible !important;
+    break-inside: auto !important;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .dc-print-items,
+  .dc-print-items .dc-print-table-wrap {
+    flex: 1 0 auto;
+  }
+}
+
+@media print {
+  .dc-print-page-single:not([data-dc-layout="half"]) {
+    > .dc-print-copy-duplicate {
+      break-before: page !important;
+    }
+
+    :is(tr, .dc-print-letterhead-header, .dc-print-signatures) {
+      break-inside: avoid;
+    }
+  }
+}
+
 /* --- Invoice copies on separate A4 sheets ------------------------------- */
 .invoice-print-stage {
   display: flex;
@@ -771,7 +817,7 @@
 
 @media screen {
   /* The scaled frame owns the preview size, including when the bill is zoomed out. */
-  .print-preview-zoom-frame:has(.invoice-print-stage) {
+  .print-preview-overlay .print-preview-zoom-frame {
     overflow: clip;
   }
 
@@ -979,14 +1025,14 @@
 }
 
 @media screen and (max-width: 639px) {
-  html:has(.invoice-print-stage),
-  body:has(.invoice-print-stage) {
+  html:has(.print-preview-overlay),
+  body:has(.print-preview-overlay) {
     overflow: hidden;
   }
 }
 
 @media screen and (max-width: 380px) {
-  body:has(.invoice-print-stage) .print-preview-zoom-controls {
+  .print-preview-overlay .print-preview-zoom-controls {
     gap: 4px;
     padding-inline: 6px;
 
@@ -1403,8 +1449,13 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   object-fit: contain;
 }
 
-/* Delivery Challan copies use the already-transparent brand-color asset.
-   Keep its alpha and original blue instead of applying the copy-ink mask. */
+/* The transparent letterhead asset supplies its own shape and colors. */
+.dc-print-sheet .dc-print-logo-original img {
+  background-color: transparent;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 /* The items section takes whatever height the copy has left, and the filler
    under the table carries its column rules down to the signatures,
    so a short challan shows an open ruled table rather than an empty band. */

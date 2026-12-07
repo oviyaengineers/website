@@ -185,12 +185,18 @@ export async function GET(request: NextRequest) {
     if (!response || !response.ok()) return message(404, "This document could not be found.");
 
     step = "waiting for the document";
-    await tab.waitForSelector(".dc-print-page, .invoice-print-page, .dc-list-print", {
+    await tab.waitForSelector(".dc-print-page, .invoice-print-page, .dc-list-print, [data-dashboard-load-error]", {
       timeout: 20_000,
     });
-    // The single challan is rendered on the server. Combined sheets and other
-    // printouts can depend on client code, so keep their settling period.
-    if (page.kind !== "DC") {
+    if (await tab.$("[data-dashboard-load-error]")) {
+      return message(503, "The document data could not be loaded. Please try printing again.");
+    }
+    if (page.kind === "DC") {
+      // Let the challan pick its half-page or full-page layout before printing.
+      await tab.waitForSelector(".dc-print-page-single[data-dc-layout]", {
+        timeout: 3_000,
+      }).catch(() => undefined);
+    } else {
       await tab.waitForNetworkIdle({ idleTime: 250, timeout: 1_500 }).catch(() => undefined);
     }
     if (page.kind === "Invoice") {

@@ -1,4 +1,5 @@
 import { LogoMark } from "@/components/marketing/logo";
+import { DcPrintAutoFit } from "@/components/dc-print-auto-fit";
 import Image from "next/image";
 import { formatDate } from "@/lib/i18n/dates";
 import type { Lang } from "@/lib/i18n/config";
@@ -36,7 +37,7 @@ export type PrintChallan = {
 };
 
 /**
- * The printed delivery challan: ORIGINAL above DUPLICATE on one A4 page.
+ * The printed delivery challan: ORIGINAL and DUPLICATE, sharing a sheet when they fit.
  *
  * One challan. Several challans of one customer and date are printed together
  * by CombinedDcPrintSheet, which has its own layout, so this one stays exactly
@@ -57,13 +58,13 @@ export function DcPrintSheet({
 }) {
   const copy = { challan, customer, items, lang, t };
   return (
-    <div className="dc-print-page dc-print-page-single">
+    <DcPrintAutoFit>
       <DcCopy label={t("dcPrint.original")} copyKind="original" {...copy} />
       <div className="dc-print-cut my-4 border-t border-dashed border-gray-400 text-center text-[10px] uppercase tracking-widest text-gray-400">
         <span className="relative -top-2 bg-white px-2">{t("dcPrint.cutHere")}</span>
       </div>
       <DcCopy label={t("dcPrint.duplicate")} copyKind="duplicate" {...copy} />
-    </div>
+    </DcPrintAutoFit>
   );
 }
 

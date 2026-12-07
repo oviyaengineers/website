@@ -1,4 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
+import { readAllRows } from "@/lib/supabase/read-rows";
 import { normalizeDcStatus } from "@/lib/dc-lifecycle";
 import type { DeliveryChallanItemRow } from "@/types/database";
 
@@ -33,13 +34,13 @@ export function withDraftFlags<T extends { dc_id: string }>(
  * original it continues even when that challan is not on the page asking.
  */
 export async function fetchChainRows(supabase: Supabase): Promise<ChainRow[]> {
-  const [{ data: items }, { data: challans }] = await Promise.all([
-    supabase.from("delivery_challan_items").select("*"),
-    supabase.from("delivery_challans").select("id, status, dc_number"),
+  const [items, challans] = await Promise.all([
+    readAllRows(supabase.from("delivery_challan_items").select("*").order("id"), "DC chain lines"),
+    readAllRows(supabase.from("delivery_challans").select("id, status, dc_number").order("id"), "DC chain challans"),
   ]);
-  const statusByDc = new Map((challans ?? []).map((dc) => [dc.id, dc.status]));
-  const numberByDc = new Map((challans ?? []).map((dc) => [dc.id, dc.dc_number]));
-  return withDraftFlags(items ?? [], statusByDc).map((row) => ({
+  const statusByDc = new Map(challans.map((dc) => [dc.id, dc.status]));
+  const numberByDc = new Map(challans.map((dc) => [dc.id, dc.dc_number]));
+  return withDraftFlags(items, statusByDc).map((row) => ({
     ...row,
     dc_number: numberByDc.get(row.dc_id),
   }));

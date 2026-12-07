@@ -68,7 +68,7 @@ export function PrintPreview({
   );
 
   return (
-    <div className="fixed inset-0 z-50 overflow-auto bg-[#f4f6f9] text-[#172033] print:static print:overflow-visible print:bg-white">
+    <div className="print-preview-overlay fixed inset-0 z-50 overflow-auto bg-[#f4f6f9] text-[#172033] print:static print:overflow-visible print:bg-white">
       {!keepZoomVisible && <div className="sticky top-0 z-10 print:hidden">{toolbar}</div>}
       <PrintPreviewZoom stickyToolbar={keepZoomVisible ? toolbar : undefined}>
         {children}

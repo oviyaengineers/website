@@ -47,6 +47,11 @@ test("anything else is refused, so the server browser cannot be sent elsewhere",
   for (const path of refused) assert.equal(allowedPrintPage(path), null, path);
 });
 
+test("printed DC filters accept part-name punctuation and Tamil letters", () => {
+  const query = new URLSearchParams({ q: `1/2" Casting (R3)`, customer: "தமிழ்" });
+  assert.equal(allowedPrintPage(`/dashboard/dc/print-list?${query}`)?.kind, "DC-List");
+});
+
 test("file names are plain and come from the page title", () => {
   assert.equal(
     pdfFileName("DC", "Delivery Challan 26-27-006 | Oviya Engineers"),

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   filterWeightLines,
+  liveLinesForScrapReport,
   summarizeWeightLines,
   weightLineFromRow,
   type WeightLine,
@@ -68,6 +69,17 @@ const RECORDED = {
   scrap_value: "8000.00" as unknown as number,
   recorded_at: "2026-09-17T08:00:00Z",
 };
+
+test("a scrap reset does not count the archived weight and an estimate of the same line", () => {
+  const original = weightLineFromRow(row(RECORDED));
+  const resetEstimate = weightLineFromRow(row(PENDING));
+  const newRecording = weightLineFromRow(row({ ...RECORDED, weight_id: "w2" }));
+  const otherEstimate = weightLineFromRow(row({ ...PENDING, dc_item_id: "i2" }));
+  const archive = [{ source_weight_id: "w1", dc_item_id: "i1" }];
+  assert.deepEqual(liveLinesForScrapReport([resetEstimate, otherEstimate], archive), [otherEstimate]);
+  assert.deepEqual(liveLinesForScrapReport([original], archive), []);
+  assert.deepEqual(liveLinesForScrapReport([newRecording], archive), [newRecording]);
+});
 
 test("no active master: not configured, and no weights at all", () => {
   const line = weightLineFromRow(row({}));

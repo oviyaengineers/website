@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { readAllRows, readRowsByIds } from "@/lib/supabase/read-rows";
 import { outwardTotal } from "@/lib/dc-balance";
 import {
   challanSettledIn,
@@ -79,52 +80,33 @@ function add(lines: LineFigures[], pick: (line: LineFigures) => number): number 
   return lines.reduce((total, line) => total + pick(line), 0);
 }
 
-/** A uuid nothing can have, for "narrowed to nothing" without a special case. */
-const NO_SUCH_ID = "00000000-0000-0000-0000-000000000000";
-
-/**
- * Challans whose number, customer, customer reference or parts match a term.
- *
- * Four queries rather than one because they cross three tables, and each is
- * an indexed partial match rather than a scan. Only ids come back, so the
- * rows themselves are fetched once, by the caller, already narrowed.
- */
+/** Challans whose number, customer, customer reference or parts match a term. */
 async function challanIdsMatching(
   supabase: Awaited<ReturnType<typeof createClient>>,
   needle: string
 ): Promise<string[]> {
-  const like = `%${needle.replace(/[%_]/g, (ch) => "\\" + ch)}%`;
-
-  const [byNumber, byItem, byCustomer] = await Promise.all([
-    supabase.from("delivery_challans").select("id").ilike("dc_number", like),
-    supabase
-      .from("delivery_challan_items")
-      .select("dc_id")
-      .or(`component.ilike.${like},material.ilike.${like}`),
-    supabase.from("customers").select("id").ilike("name", like),
+  const like = `%${needle.replace(/[\\%_]/g, (ch) => "\\" + ch)}%`;
+  const [byNumber, byComponent, byMaterial, byCustomer, refs] = await Promise.all([
+    readAllRows(supabase.from("delivery_challans").select("id").ilike("dc_number", like).order("id"), "DC numbers"),
+    readAllRows(supabase.from("delivery_challan_items").select("dc_id").ilike("component", like).order("id"), "DC components"),
+    readAllRows(supabase.from("delivery_challan_items").select("dc_id").ilike("material", like).order("id"), "DC materials"),
+    readAllRows(supabase.from("customers").select("id").ilike("name", like).order("id"), "DC customer search"),
+    // Customer references are a text array, so match them after reading them.
+    readAllRows(supabase.from("delivery_challans").select("id, customer_dc_number").not("customer_dc_number", "is", null).order("id"), "Customer DC references"),
   ]);
 
-  const ids = new Set<string>();
-  for (const row of byNumber.data ?? []) ids.add(row.id);
-  for (const row of byItem.data ?? []) ids.add(row.dc_id);
+  const ids = new Set(byNumber.map((row) => row.id));
+  for (const row of byComponent) ids.add(row.dc_id);
+  for (const row of byMaterial) ids.add(row.dc_id);
+  const customerChallans = await readRowsByIds(
+    byCustomer.map((customer) => customer.id),
+    (batch) => supabase.from("delivery_challans").select("id").in("customer_id", batch).order("id"),
+    "Challans for matching customers"
+  );
+  for (const row of customerChallans) ids.add(row.id);
 
-  const customerIds = (byCustomer.data ?? []).map((c) => c.id);
-  if (customerIds.length > 0) {
-    const { data } = await supabase
-      .from("delivery_challans")
-      .select("id")
-      .in("customer_id", customerIds);
-    for (const row of data ?? []) ids.add(row.id);
-  }
-
-  // The customer's own references are a text array, which ilike cannot reach.
-  // Only the references are read, so this stays small whatever the row count.
-  const { data: refs } = await supabase
-    .from("delivery_challans")
-    .select("id, customer_dc_number")
-    .not("customer_dc_number", "is", null);
   const lower = needle.toLowerCase();
-  for (const row of refs ?? []) {
+  for (const row of refs) {
     if ((row.customer_dc_number ?? []).some((ref) => (ref ?? "").toLowerCase().includes(lower))) {
       ids.add(row.id);
     }
@@ -149,11 +131,12 @@ async function addContinuations(
 ): Promise<void> {
   let frontier = [...ids];
   while (frontier.length > 0) {
-    const { data } = await supabase
-      .from("delivery_challans")
-      .select("id")
-      .in("parent_dc_id", frontier);
-    frontier = (data ?? []).map((row) => row.id).filter((id) => !ids.has(id));
+    const continuations = await readRowsByIds(
+      frontier,
+      (batch) => supabase.from("delivery_challans").select("id").in("parent_dc_id", batch).order("id"),
+      "DC continuations"
+    );
+    frontier = continuations.map((row) => row.id).filter((id) => !ids.has(id));
     for (const id of frontier) ids.add(id);
   }
 }
@@ -164,64 +147,42 @@ async function addContinuations(
  * One function for the list screen and its print view, so the printed sheet
  * cannot show a different set of challans from the one on screen.
  *
- * Date and status are narrowed in Postgres; the text search and the component
- * filter are applied here, because both have to look inside the item rows and
- * the customer name rather than at the challan row alone.
+ * Date filters are applied in Postgres. Status and balance use the complete DC chain.
  */
 export async function fetchDcSummaries(filters: DcListFilters): Promise<DcSummary[]> {
   const supabase = await createClient();
 
-  let query = supabase
-    .from("delivery_challans")
-    .select("*")
-    .order("dc_date", { ascending: false })
-    .order("dc_number", { ascending: false });
-
-  if (filters.from) query = query.gte("dc_date", filters.from);
-  if (filters.to) query = query.lte("dc_date", filters.to);
-
-  // The text search narrows in Postgres wherever it can, against the trigram
-  // indexes added in migration 0020. Challans reachable only through an item
-  // or a customer name are collected separately below and merged, because
-  // PostgREST cannot express that as one filter.
+  const challanQuery = () => {
+    let query = supabase.from("delivery_challans").select("*")
+      .order("dc_date", { ascending: false }).order("dc_number", { ascending: false }).order("id");
+    if (filters.from) query = query.gte("dc_date", filters.from);
+    if (filters.to) query = query.lte("dc_date", filters.to);
+    return query;
+  };
   const needle = filters.q?.trim() ?? "";
-  if (needle) {
-    const ids = await challanIdsMatching(supabase, needle);
-    query = ids.length > 0 ? query.in("id", ids) : query.eq("id", NO_SUCH_ID);
-  }
-
-  const [{ data: dcs }, { data: customers }, { data: picklist }] = await Promise.all([
-    query,
-    supabase.from("customers").select("id, name"),
-    supabase.from("dc_picklist_items").select("id, name, kind").eq("kind", "component"),
-  ]);
-
-  const challans = dcs ?? [];
-  if (challans.length === 0) return [];
-
-  const [{ data: items }, chainRows] = await Promise.all([
-    supabase
-      .from("delivery_challan_items")
-      .select("*")
-      .in(
-        "dc_id",
-        challans.map((dc) => dc.id)
-      )
-      .order("sort_order"),
-    // Balance depends on despatches made on other challans, and on whether
-    // those challans are confirmed, so every line on file is needed.
+  const [challans, customers, picklist, chainRows] = await Promise.all([
+    needle
+      ? challanIdsMatching(supabase, needle).then((ids) => readRowsByIds(ids, (batch) => challanQuery().in("id", batch), "Matching challans"))
+      : readAllRows(challanQuery(), "Challans"),
+    readAllRows(supabase.from("customers").select("id, name").order("id"), "DC customers"),
+    readAllRows(supabase.from("dc_picklist_items").select("id, name, kind").eq("kind", "component").order("id"), "DC component names"),
+    // The same line snapshots drive the displayed items and the chain balances.
     fetchChainRows(supabase),
   ]);
+
+  if (needle) challans.sort((a, b) => b.dc_date.localeCompare(a.dc_date) || b.dc_number.localeCompare(a.dc_number));
+  const selectedIds = new Set(challans.map((dc) => dc.id));
   const chain = indexChain(chainRows);
 
-  const nameById = new Map((customers ?? []).map((c) => [c.id, c.name]));
+  const nameById = new Map(customers.map((c) => [c.id, c.name]));
 
   // Each row is given the master list's current spelling of its part, so the
   // component filter, the search and every printed sheet agree with Settings
   // without a challan ever being rewritten.
-  const componentNames = componentNameIndex(picklist ?? []);
+  const componentNames = componentNameIndex(picklist);
   const itemsByDc = new Map<string, DeliveryChallanItemRow[]>();
-  for (const row of items ?? []) {
+  for (const row of chainRows) {
+    if (!selectedIds.has(row.dc_id)) continue;
     const item = { ...row, component: componentNameOf(row, componentNames) };
     const list = itemsByDc.get(item.dc_id);
     if (list) list.push(item);
@@ -229,7 +190,7 @@ export async function fetchDcSummaries(filters: DcListFilters): Promise<DcSummar
   }
 
   let summaries: DcSummary[] = challans.map((dc) => {
-    const rows = itemsByDc.get(dc.id) ?? [];
+    const rows = (itemsByDc.get(dc.id) ?? []).sort((a, b) => a.sort_order - b.sort_order);
     const lines = rows.map((item) => figuresFor(item, chain));
     const originals = lines.filter((line) => !line.continues);
     const settled = challanSettledIn(rows, chain);

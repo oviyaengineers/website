@@ -15,19 +15,20 @@ export default async function DcPrintPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: dc } = await supabase.from("delivery_challans").select("*").eq("id", id).single();
+  const { data: dc, error } = await supabase.from("delivery_challans").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`Delivery challan: ${error.message}`);
   if (!dc) notFound();
 
   const [
-    { data: items },
-    { data: customer },
+    { data: items, error: itemsError },
+    { data: customer, error: customerError },
     { data: picklist },
     { lang, t },
     qr,
     { data: sameDay },
   ] = await Promise.all([
     supabase.from("delivery_challan_items").select("*").eq("dc_id", id).order("sort_order"),
-    supabase.from("customers").select("*").eq("id", dc.customer_id).single(),
+    supabase.from("customers").select("*").eq("id", dc.customer_id).maybeSingle(),
     supabase.from("dc_picklist_items").select("id, name, kind").eq("kind", "component"),
     getTranslator(),
     // The QR opens a public, read-only copy of this challan. Printing
@@ -43,6 +44,7 @@ export default async function DcPrintPage({ params }: { params: Promise<{ id: st
       .neq("id", id)
       .neq("status", "draft"),
   ]);
+  if (itemsError || customerError) throw new Error(`Delivery challan print: ${(itemsError ?? customerError)?.message}`);
   // The printed challan is the document the customer signs, so it must carry
   // the part's current name rather than the spelling stored at entry.
   const componentNames = componentNameIndex(picklist ?? []);
@@ -72,6 +74,8 @@ export default async function DcPrintPage({ params }: { params: Promise<{ id: st
   return (
     <PrintPreview
       back={{ href: `/dashboard/dc/${dc.id}`, label: t("common.close"), close: true }}
+      keepZoomVisible
+      mobilePdf
       showBrowserFooterOption={false}
       actions={
         <>
@@ -92,10 +96,6 @@ export default async function DcPrintPage({ params }: { params: Promise<{ id: st
       }
       notes={<DcPrintPageSetup />}
     >
-      {/* The sheet below is exactly the printable area of one A4 page, at the
-          same size on screen as on paper. Anything that does not fit inside it
-          here will not be on the printout either, which is the whole point of
-          showing it. */}
       <div className="dc-print-stage">
         <DcPrintSheet
           challan={{

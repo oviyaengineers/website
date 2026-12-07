@@ -1,9 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
+import { readAllRows } from "@/lib/supabase/read-rows";
 import { challanSettledIn, indexChain } from "@/lib/dc-chain";
 import { fetchChainRows } from "@/lib/dc-chain-data";
 import { dcLifecycle, type DcLifecycle } from "@/lib/dc-lifecycle";
 import { weightLineFromRow, type WeightLine } from "@/lib/weight-lines";
-import type { DcWeightLineRow, WeightMasterRow } from "@/types/database";
+import type { WeightMasterRow } from "@/types/database";
 import { scrapRateGroupKey } from "@/lib/scrap-rate-groups";
 
 export type ScrapRatePeriod = {
@@ -14,13 +15,12 @@ export type ScrapRatePeriod = {
 };
 
 async function scrapRatePeriods(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const { data, error } = await supabase
-    .from("scrap_rate_periods")
-    .select("material_group, effective_from, effective_to, rate_per_kg")
-    .order("approved_at", { ascending: false })
-    .order("id", { ascending: false });
-  if (error) throw new Error(`Scrap rate periods: ${error.message}`);
-  return data ?? [];
+  return readAllRows(
+    supabase.from("scrap_rate_periods")
+      .select("material_group, effective_from, effective_to, rate_per_kg")
+      .order("approved_at", { ascending: false }).order("id", { ascending: false }),
+    "Scrap rate periods"
+  );
 }
 
 /** Periods are ordered newest approval first. */
@@ -49,18 +49,18 @@ export async function fetchWeightLines(): Promise<WeightLine[]> {
   return (await fetchWeightLinesAndRatePeriods()).lines;
 }
 
-export async function fetchWeightLinesAndRatePeriods() {
+export async function fetchWeightLinesAndRatePeriods(period?: { from: string; to: string }) {
   const supabase = await createClient();
-  const [{ data }, periods] = await Promise.all([
-    supabase
-      .from("dc_weight_lines")
-      .select("*")
-      .order("dc_date", { ascending: false })
-      .order("dc_number", { ascending: false })
-      .order("sort_order", { ascending: true }),
+  let query = supabase.from("dc_weight_lines").select("*")
+    .order("dc_date", { ascending: false })
+    .order("dc_number", { ascending: false })
+    .order("sort_order").order("dc_item_id");
+  if (period) query = query.gte("dc_date", period.from).lte("dc_date", period.to);
+  const [data, periods] = await Promise.all([
+    readAllRows(query, "Weight and scrap lines"),
     scrapRatePeriods(supabase),
   ]);
-  const lines = ((data ?? []) as DcWeightLineRow[]).map((row) =>
+  const lines = data.map((row) =>
     weightLineFromRow(row, effectiveScrapRate(periods, row.material, row.dc_date))
   );
   return { lines, periods };
@@ -87,9 +87,9 @@ export async function fetchWeightDc(dcId: string): Promise<WeightDc | null> {
     .maybeSingle();
   if (!dc) return null;
 
-  const [{ data: customer }, { data: rows }, chainRows, periods] = await Promise.all([
+  const [{ data: customer }, rows, chainRows, periods] = await Promise.all([
     supabase.from("customers").select("name").eq("id", dc.customer_id).maybeSingle(),
-    supabase.from("dc_weight_lines").select("*").eq("dc_id", dcId).order("sort_order"),
+    readAllRows(supabase.from("dc_weight_lines").select("*").eq("dc_id", dcId).order("sort_order").order("dc_item_id"), "Weights for this DC"),
     fetchChainRows(supabase),
     scrapRatePeriods(supabase),
   ]);
@@ -110,7 +110,7 @@ export async function fetchWeightDc(dcId: string): Promise<WeightDc | null> {
     ) as string[],
     lifecycle,
     isDraft: String(dc.status) === "draft",
-    lines: ((rows ?? []) as DcWeightLineRow[]).map((row) =>
+    lines: rows.map((row) =>
       weightLineFromRow(row, effectiveScrapRate(periods, row.material, row.dc_date))
     ),
   };

@@ -18,7 +18,7 @@ type Rule = {
 };
 
 /** Plain filter text: letters, digits, spaces and a few separators, nothing that could be markup or a URL. */
-const FILTER_TEXT = /^[\p{L}\p{N} ._,/#()&+-]{0,120}$/u;
+const FILTER_TEXT = /^[\p{L}\p{M}\p{N} ._,/#()&+%"'-]{0,256}$/u;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const PRINT_PAGES: Rule[] = [

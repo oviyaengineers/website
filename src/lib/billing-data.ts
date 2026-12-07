@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { readAllRows, readRowsByIds } from "@/lib/supabase/read-rows";
 import { componentNameIndex, componentNameOf } from "@/lib/dc-components";
 import {
   billingStatus,
@@ -9,7 +10,6 @@ import {
 import { matchesTerm } from "@/lib/dc-search";
 import type {
   CompanyBillingSettingsRow,
-  ComponentRateRow,
   InvoiceItemRow,
   InvoiceNumberSeriesRow,
   InvoiceRow,
@@ -107,41 +107,35 @@ export async function fetchBillableLines(filters: BillableFilters = {}): Promise
   if (filters.customerId) billingQuery = billingQuery.eq("customer_id", filters.customerId);
   if (filters.billingMonth) billingQuery = billingQuery.eq("billing_month", filters.billingMonth);
 
-  const [{ data: billing }, { data: customers }, { data: picklist }, { data: rates }] =
-    await Promise.all([
-      billingQuery,
-      supabase.from("customers").select("id, name"),
-      supabase.from("dc_picklist_items").select("id, name, kind").eq("kind", "component"),
-      supabase.from("component_rates").select("*"),
-    ]);
-  const rows = billing ?? [];
+  const [rows, customers, picklist, rates] = await Promise.all([
+    readAllRows(billingQuery.order("dc_item_id"), "Billable DC lines"),
+    readAllRows(supabase.from("customers").select("id, name").order("id"), "Billing customers"),
+    readAllRows(supabase.from("dc_picklist_items").select("id, name, kind").eq("kind", "component").order("id"), "Billing components"),
+    readAllRows(supabase.from("component_rates").select("*").order("component_id").order("material"), "Billing rates"),
+  ]);
   if (rows.length === 0) return [];
 
   const itemIds = rows.map((row) => row.dc_item_id);
   const dcIds = [...new Set(rows.map((row) => row.dc_id))];
-  const [{ data: items }, { data: challans }] = await Promise.all([
-    supabase.from("delivery_challan_items").select("*").in("id", itemIds),
-    supabase
-      .from("delivery_challans")
-      .select("id, dc_number, dc_date, customer_dc_number, parent_dc_id")
-      .in("id", dcIds),
+  const [items, challans] = await Promise.all([
+    readRowsByIds(itemIds, (batch) => supabase.from("delivery_challan_items").select("*").in("id", batch).order("id"), "Billable DC items"),
+    readRowsByIds(dcIds, (batch) => supabase.from("delivery_challans")
+      .select("id, dc_number, dc_date, customer_dc_number, parent_dc_id").in("id", batch).order("id"), "Billable challans"),
   ]);
 
-  const parentIds = [...new Set((challans ?? []).map((dc) => dc.parent_dc_id).filter(Boolean))];
-  const { data: parents } = parentIds.length
-    ? await supabase
-        .from("delivery_challans")
-        .select("id, dc_number")
-        .in("id", parentIds as string[])
-    : { data: [] as { id: string; dc_number: string }[] };
+  const parents = await readRowsByIds(
+    challans.flatMap((dc) => dc.parent_dc_id ? [dc.parent_dc_id] : []),
+    (batch) => supabase.from("delivery_challans").select("id, dc_number").in("id", batch).order("id"),
+    "Parent challans for billing"
+  );
 
-  const names = componentNameIndex(picklist ?? []);
-  const itemById = new Map((items ?? []).map((item) => [item.id, item]));
-  const dcById = new Map((challans ?? []).map((dc) => [dc.id, dc]));
-  const parentNumber = new Map((parents ?? []).map((dc) => [dc.id, dc.dc_number]));
-  const customerName = new Map((customers ?? []).map((c) => [c.id, c.name]));
+  const names = componentNameIndex(picklist);
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const dcById = new Map(challans.map((dc) => [dc.id, dc]));
+  const parentNumber = new Map(parents.map((dc) => [dc.id, dc.dc_number]));
+  const customerName = new Map(customers.map((c) => [c.id, c.name]));
   const rateByKey = new Map(
-    ((rates ?? []) as ComponentRateRow[]).map((r) => [`${r.component_id}|${r.material}`, r])
+    rates.map((r) => [`${r.component_id}|${r.material}`, r])
   );
 
   const lines: BillableLine[] = rows.flatMap((row) => {
@@ -228,12 +222,12 @@ export async function fetchMonthSummaries(
   let query = supabase.from("customer_month_billing").select("*");
   if (filters.customerId) query = query.eq("customer_id", filters.customerId);
   if (filters.billingMonth) query = query.eq("billing_month", filters.billingMonth);
-  const [{ data }, { data: customers }] = await Promise.all([
-    query,
-    supabase.from("customers").select("id, name"),
+  const [data, customers] = await Promise.all([
+    readAllRows(query.order("billing_month").order("customer_id"), "Monthly billing totals"),
+    readAllRows(supabase.from("customers").select("id, name").order("id"), "Monthly billing customers"),
   ]);
-  const customerName = new Map((customers ?? []).map((c) => [c.id, c.name]));
-  return (data ?? [])
+  const customerName = new Map(customers.map((c) => [c.id, c.name]));
+  return data
     .map((row) => {
       const sent = Number(row.sent_qty) || 0;
       const billed = Number(row.billed_qty) || 0;
@@ -263,31 +257,27 @@ export async function fetchMonthSummaries(
 
 /** Which DC lines (and their DCs) each invoice bills, read through the allocations. */
 async function sourcesForInvoices(supabase: Supabase, invoiceIds: string[]) {
-  if (invoiceIds.length === 0) {
-    return { sources: [], itemById: new Map(), dcById: new Map() } as const;
-  }
-  const { data: sources } = await supabase
-    .from("invoice_item_sources")
-    .select("*")
-    .in("invoice_id", invoiceIds);
-  const dcItemIds = [...new Set((sources ?? []).map((s) => s.dc_item_id))];
-  const { data: dcItems } = dcItemIds.length
-    ? await supabase
-        .from("delivery_challan_items")
-        .select("id, dc_id, component, component_id, material, sent_qty")
-        .in("id", dcItemIds)
-    : { data: [] };
-  const dcIds = [...new Set((dcItems ?? []).map((i) => i.dc_id))];
-  const { data: challans } = dcIds.length
-    ? await supabase
-        .from("delivery_challans")
-        .select("id, dc_number, dc_date, customer_dc_number")
-        .in("id", dcIds)
-    : { data: [] };
+  const sources = await readRowsByIds(
+    invoiceIds,
+    (batch) => supabase.from("invoice_item_sources").select("*").in("invoice_id", batch).order("id"),
+    "Invoice allocations"
+  );
+  const dcItems = await readRowsByIds(
+    sources.map((source) => source.dc_item_id),
+    (batch) => supabase.from("delivery_challan_items")
+      .select("id, dc_id, component, component_id, material, sent_qty").in("id", batch).order("id"),
+    "Invoice source items"
+  );
+  const challans = await readRowsByIds(
+    dcItems.map((item) => item.dc_id),
+    (batch) => supabase.from("delivery_challans").select("id, dc_number, dc_date, customer_dc_number")
+      .in("id", batch).order("id"),
+    "Invoice source challans"
+  );
   return {
-    sources: sources ?? [],
-    itemById: new Map((dcItems ?? []).map((i) => [i.id, i])),
-    dcById: new Map((challans ?? []).map((dc) => [dc.id, dc])),
+    sources,
+    itemById: new Map(dcItems.map((i) => [i.id, i])),
+    dcById: new Map(challans.map((dc) => [dc.id, dc])),
   } as const;
 }
 
@@ -320,7 +310,7 @@ export async function fetchInvoiceList(filters: InvoiceFilters = {}): Promise<In
     .from("invoices")
     .select("*")
     .order("invoice_date", { ascending: false })
-    .order("invoice_number", { ascending: false });
+    .order("invoice_number", { ascending: false }).order("id");
   if (filters.from) query = query.gte("invoice_date", filters.from);
   if (filters.to) query = query.lte("invoice_date", filters.to);
   if (filters.billingMonth) query = query.eq("billing_month", filters.billingMonth);
@@ -333,25 +323,22 @@ export async function fetchInvoiceList(filters: InvoiceFilters = {}): Promise<In
     query = query.eq("payment_status", filters.payment);
   }
 
-  const [{ data: invoices }, { data: customers }] = await Promise.all([
-    query,
-    supabase.from("customers").select("id, name"),
+  const [list, customers] = await Promise.all([
+    readAllRows(query, "Invoices"),
+    readAllRows(supabase.from("customers").select("id, name").order("id"), "Invoice customers"),
   ]);
-  const list = invoices ?? [];
   if (list.length === 0) return [];
 
   const ids = list.map((inv) => inv.id);
-  const [{ data: items }, allocation] = await Promise.all([
-    supabase
-      .from("invoice_items")
-      .select("invoice_id, description, material, line_type")
-      .in("invoice_id", ids),
+  const [items, allocation] = await Promise.all([
+    readRowsByIds(ids, (batch) => supabase.from("invoice_items")
+      .select("invoice_id, description, material, line_type").in("invoice_id", batch).order("id"), "Invoice list items"),
     sourcesForInvoices(supabase, ids),
   ]);
-  const customerName = new Map((customers ?? []).map((c) => [c.id, c.name]));
+  const customerName = new Map(customers.map((c) => [c.id, c.name]));
 
   const rows: InvoiceListRow[] = list.map((inv) => {
-    const own = (items ?? []).filter((i) => i.invoice_id === inv.id);
+    const own = items.filter((i) => i.invoice_id === inv.id);
     const dcs = [
       ...new Set(
         allocation.sources
@@ -424,16 +411,18 @@ export type InvoiceDetail = {
 /** One invoice with its grouped lines, each line's source DC lines, and the DCs covered. */
 export async function fetchInvoiceDetail(id: string): Promise<InvoiceDetail | null> {
   const supabase = await createClient();
-  const { data: invoice } = await supabase.from("invoices").select("*").eq("id", id).maybeSingle();
+  const { data: invoice, error } = await supabase.from("invoices").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`Invoice: ${error.message}`);
   if (!invoice) return null;
 
-  const [{ data: items }, { data: customer }, allocation] = await Promise.all([
-    supabase.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order"),
+  const [items, { data: customer, error: customerError }, allocation] = await Promise.all([
+    readAllRows(supabase.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order").order("id"), "Invoice items"),
     supabase.from("customers").select("name").eq("id", invoice.customer_id).maybeSingle(),
     sourcesForInvoices(supabase, [id]),
   ]);
+  if (customerError && !invoice.buyer_snapshot) throw new Error(`Invoice customer: ${customerError.message}`);
 
-  const workLines: InvoiceWorkLine[] = (items ?? [])
+  const workLines: InvoiceWorkLine[] = items
     .filter((i) => i.line_type === "dc_work")
     .map((line) => ({
       ...line,
@@ -475,7 +464,7 @@ export async function fetchInvoiceDetail(id: string): Promise<InvoiceDetail | nu
     invoice,
     customerName: customer?.name ?? invoice.buyer_snapshot?.name ?? "-",
     workLines,
-    chargeLines: (items ?? []).filter((i) => i.line_type === "charge"),
+    chargeLines: items.filter((i) => i.line_type === "charge"),
     dcs,
   };
 }

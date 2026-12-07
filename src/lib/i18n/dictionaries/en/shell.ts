@@ -16,6 +16,8 @@ export const common = {
   print: "Print",
   back: "Back",
   loading: "Loading...",
+  loadFailed: "This page could not be loaded. Try again to retrieve the latest data.",
+  retry: "Try again",
   all: "All",
   none: "None",
   yes: "Yes",

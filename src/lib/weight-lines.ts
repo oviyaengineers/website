@@ -6,7 +6,7 @@ import {
   type WeightStatus,
   type WeightUnit,
 } from "@/lib/weight";
-import type { DcWeightLineRow } from "@/types/database";
+import type { DcWeightLineRow, WeightScrapArchiveRow } from "@/types/database";
 
 /**
  * One delivery challan line as the Weight / Scrap screens show it.
@@ -58,6 +58,18 @@ export type WeightLine = {
     ratePaisePerKg: number | null;
   } | null;
 };
+
+/** Keep the archived measurement in place of its live copy or post-reset estimate. */
+export function liveLinesForScrapReport(
+  lines: WeightLine[],
+  archive: Pick<WeightScrapArchiveRow, "source_weight_id" | "dc_item_id">[]
+): WeightLine[] {
+  const savedIds = new Set(archive.map((entry) => entry.source_weight_id));
+  const archivedItems = new Set(archive.map((entry) => entry.dc_item_id));
+  return lines.filter((line) =>
+    line.recorded ? !savedIds.has(line.recorded.id) : !archivedItems.has(line.itemId)
+  );
+}
 
 const unitOf = (value: string | null | undefined): WeightUnit =>
   isWeightUnit(value) ? value : "g";
