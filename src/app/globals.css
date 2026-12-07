@@ -1852,7 +1852,11 @@ body:has([lang="ta"]) [data-sonner-toaster] {
 /* Combined DC copies: improve the line table's readability and give a short
    two-item selection taller rows, leaving the existing DC filler below them. */
 .dc-print-sheet-combined .dc-print-items-table {
-  font-size: 8pt !important;
+  font-size: 9pt !important;
+}
+
+.dc-print-sheet-combined .dc-print-items-table .text-sm {
+  font-size: 9pt !important;
 }
 
 .dc-print-sheet-combined .dc-print-items-table th,
