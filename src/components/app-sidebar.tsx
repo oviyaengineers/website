@@ -74,13 +74,13 @@ type NavGroup = { labelKey: TranslationKey; items: NavItem[]; adminOnly?: boolea
 // its parts sat among Customers and Invoices with nothing saying they belonged
 // together. Grouping them means the operator picks the job first and the step
 // within it second.
-const GROUP_STYLE: Record<string, { icon: typeof LayoutDashboard; panel: string; heading: string }> = {
-  "nav.menu": { icon: LayoutDashboard, panel: "border-violet-300 bg-violet-50", heading: "text-violet-800" },
-  "nav.dc": { icon: FileText, panel: "border-teal-300 bg-teal-50", heading: "text-teal-800" },
-  "nav.unfinishedWork": { icon: FileClock, panel: "border-lime-300 bg-lime-50", heading: "text-lime-800" },
-  "nav.billingScrapReports": { icon: BarChart3, panel: "border-pink-300 bg-pink-50", heading: "text-pink-800" },
-  "nav.records": { icon: Users, panel: "border-sky-300 bg-sky-50", heading: "text-sky-800" },
-  "nav.admin": { icon: Settings, panel: "border-amber-300 bg-amber-50", heading: "text-amber-900" },
+const GROUP_STYLE: Record<string, { icon: typeof LayoutDashboard; panel: string; heading: string; active: string }> = {
+  "nav.menu": { icon: LayoutDashboard, panel: "border-violet-300 bg-violet-50", heading: "text-violet-800", active: "!bg-violet-700 !text-white hover:!bg-violet-800" },
+  "nav.dc": { icon: FileText, panel: "border-teal-300 bg-teal-50", heading: "text-teal-800", active: "!bg-teal-700 !text-white hover:!bg-teal-800" },
+  "nav.unfinishedWork": { icon: FileClock, panel: "border-lime-300 bg-lime-50", heading: "text-lime-800", active: "!bg-lime-700 !text-white hover:!bg-lime-800" },
+  "nav.billingScrapReports": { icon: BarChart3, panel: "border-pink-300 bg-pink-50", heading: "text-pink-800", active: "!bg-pink-700 !text-white hover:!bg-pink-800" },
+  "nav.records": { icon: Users, panel: "border-sky-300 bg-sky-50", heading: "text-sky-800", active: "!bg-sky-700 !text-white hover:!bg-sky-800" },
+  "nav.admin": { icon: Settings, panel: "border-amber-300 bg-amber-50", heading: "text-amber-900", active: "!bg-amber-700 !text-white hover:!bg-amber-800" },
 };
 
 const NAV: NavGroup[] = [
@@ -416,10 +416,10 @@ export function AppSidebar({
                           // desktop height is kept from md up.
                           "relative h-11 rounded-lg px-2 text-sm font-medium text-slate-800 transition-colors hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-violet-500 md:h-9",
                           isActive &&
-                            "bg-[#143F70] font-semibold text-white shadow-sm hover:bg-[#143F70] before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-r-full before:bg-amber-300"
+                            ${style.active} font-semibold shadow-md ring-2 ring-inset ring-white/70 before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-r-full before:bg-amber-300"
                         )}
                       >
-                        <item.icon className={isActive ? "text-amber-300" : item.color} />
+                        <item.icon className={isActive ? "text-white" : item.color} />
                         <span>{t(item.labelKey)}</span>
                       </SidebarMenuButton>
                       {/* Shown only when something is waiting, so an empty
