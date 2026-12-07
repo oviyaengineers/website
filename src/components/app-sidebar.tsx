@@ -74,13 +74,13 @@ type NavGroup = { labelKey: TranslationKey; items: NavItem[]; adminOnly?: boolea
 // its parts sat among Customers and Invoices with nothing saying they belonged
 // together. Grouping them means the operator picks the job first and the step
 // within it second.
-const GROUP_STYLE: Record<string, { icon: typeof LayoutDashboard; panel: string; heading: string; active: string; activeBackground: string }> = {
-  "nav.menu": { icon: LayoutDashboard, panel: "border-violet-300 bg-violet-50", heading: "text-violet-800", active: "shadow-md", activeBackground: "#C4B5FD" },
-  "nav.dc": { icon: FileText, panel: "border-teal-300 bg-teal-50", heading: "text-teal-800", active: "shadow-md", activeBackground: "#5EEAD4" },
-  "nav.unfinishedWork": { icon: FileClock, panel: "border-lime-300 bg-lime-50", heading: "text-lime-800", active: "shadow-md", activeBackground: "#BEF264" },
-  "nav.billingScrapReports": { icon: BarChart3, panel: "border-pink-300 bg-pink-50", heading: "text-pink-800", active: "shadow-md", activeBackground: "#F9A8D4" },
-  "nav.records": { icon: Users, panel: "border-sky-300 bg-sky-50", heading: "text-sky-800", active: "shadow-md", activeBackground: "#7DD3FC" },
-  "nav.admin": { icon: Settings, panel: "border-amber-300 bg-amber-50", heading: "text-amber-900", active: "shadow-md", activeBackground: "#FCD34D" },
+const GROUP_STYLE: Record<string, { icon: typeof LayoutDashboard; panel: string; heading: string; active: string; activeBackground: string; hover: string }> = {
+  "nav.menu": { icon: LayoutDashboard, panel: "border-violet-300 bg-violet-50", heading: "text-violet-800", active: "shadow-md", activeBackground: "#C4B5FD", hover: "hover:bg-violet-300" },
+  "nav.dc": { icon: FileText, panel: "border-teal-300 bg-teal-50", heading: "text-teal-800", active: "shadow-md", activeBackground: "#5EEAD4", hover: "hover:bg-teal-300" },
+  "nav.unfinishedWork": { icon: FileClock, panel: "border-lime-300 bg-lime-50", heading: "text-lime-800", active: "shadow-md", activeBackground: "#BEF264", hover: "hover:bg-lime-300" },
+  "nav.billingScrapReports": { icon: BarChart3, panel: "border-pink-300 bg-pink-50", heading: "text-pink-800", active: "shadow-md", activeBackground: "#F9A8D4", hover: "hover:bg-pink-300" },
+  "nav.records": { icon: Users, panel: "border-sky-300 bg-sky-50", heading: "text-sky-800", active: "shadow-md", activeBackground: "#7DD3FC", hover: "hover:bg-sky-300" },
+  "nav.admin": { icon: Settings, panel: "border-amber-300 bg-amber-50", heading: "text-amber-900", active: "shadow-md", activeBackground: "#FCD34D", hover: "hover:bg-amber-300" },
 };
 
 const NAV: NavGroup[] = [
@@ -415,7 +415,8 @@ export function AppSidebar({
                         className={cn(
                           // Roomy enough to tap in the mobile sheet; the compact
                           // desktop height is kept from md up.
-                          "relative h-11 rounded-lg px-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-violet-500 md:h-9",
+                          "relative h-11 rounded-lg px-2 text-sm font-medium text-slate-800 transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-violet-500 md:h-9",
+                          style.hover,
                           isActive &&
                             cn(style.active, "font-semibold shadow-md ring-2 ring-inset ring-white/70 before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-r-full before:bg-amber-300")
                         )}
