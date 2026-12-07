@@ -95,11 +95,12 @@ function CombinedCopy({
   // Pad short prints to a steady form height; a full page has room for more.
   // A full page gives the description more room, so the usual part names stay
   // on one line at the larger, readable size.
-  const widths = full ? [4, 9, 11, 37, 8, 7, 9, 8, 7] : [5, 10, 13, 29, 9, 8, 10, 8, 8];
+  const widths = full ? [4, 8, 10, 42, 7, 6, 8, 7, 8] : [4, 8, 11, 37, 8, 7, 8, 9, 8];
 
   return (
     <div
       className={`dc-print-sheet dc-print-copy-${copyKind} ${full ? "dc-print-sheet-full" : "dc-print-sheet-combined"} break-inside-avoid`}
+      data-item-count={rows.length}
     >
       <header className="relative mb-3 border border-[#222] bg-white px-6 py-3 text-[#172033]">
         {/* One code per source DC, each captioned with its own DC number, so
@@ -159,7 +160,7 @@ function CombinedCopy({
 
       <section className="dc-print-block-flush dc-print-items mb-3">
         <div className="dc-print-table-wrap overflow-auto">
-          <table className="w-full min-w-[700px] border-collapse text-xs">
+          <table className="dc-print-items-table w-full min-w-[700px] border-collapse text-xs">
             <colgroup>
               {widths.map((width, i) => (
                 <col key={i} style={{ width: `${width}%` }} />
