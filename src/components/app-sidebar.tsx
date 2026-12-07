@@ -415,7 +415,7 @@ export function AppSidebar({
                         className={cn(
                           // Roomy enough to tap in the mobile sheet; the compact
                           // desktop height is kept from md up.
-                          "relative h-11 rounded-lg px-2 text-sm font-medium text-slate-800 transition-colors hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-violet-500 md:h-9",
+                          "relative h-11 rounded-lg px-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-violet-500 md:h-9",
                           isActive &&
                             cn(style.active, "font-semibold shadow-md ring-2 ring-inset ring-white/70 before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-r-full before:bg-amber-300")
                         )}
