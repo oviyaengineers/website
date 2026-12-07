@@ -1796,3 +1796,55 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   border-top: 0 !important;
   border-bottom: 0 !important;
 }
+
+/* Single DC print: larger readable text with compact spacing for five or more
+   rows, keeping ORIGINAL and DUPLICATE inside the two halves of one A4 sheet.
+   These selectors are scoped to single challans; bill and report layouts are
+   not affected. */
+.dc-print-sheet-single table {
+  font-size: 8.6pt !important;
+}
+
+.dc-print-sheet-single .dc-print-cell-value {
+  font-size: 8.8pt !important;
+  line-height: 1.15;
+}
+
+.dc-print-sheet-single .dc-print-items-table th {
+  font-size: 7.6pt !important;
+}
+
+.dc-print-sheet-single .dc-print-items-table tbody td {
+  font-size: 8.6pt !important;
+  line-height: 1.1;
+}
+
+.dc-print-sheet-single:has(.dc-print-items-table tbody tr:nth-child(5)) header {
+  margin-bottom: 0.7mm !important;
+  padding-block: 1mm !important;
+}
+
+.dc-print-sheet-single:has(.dc-print-items-table tbody tr:nth-child(5)) section {
+  margin-bottom: 0.7mm !important;
+  padding: 0.9mm 1.5mm !important;
+}
+
+.dc-print-sheet-single:has(.dc-print-items-table tbody tr:nth-child(5)) .dc-print-logo {
+  height: 8.5mm !important;
+  width: 12mm !important;
+  margin-bottom: 0.4mm !important;
+  padding: 0.3mm !important;
+}
+
+.dc-print-sheet-single:has(.dc-print-items-table tbody tr:nth-child(5)) .dc-print-title {
+  margin-bottom: 0.8mm !important;
+}
+
+.dc-print-sheet-single:has(.dc-print-items-table tbody tr:nth-child(5)) .dc-print-cell {
+  padding: 0.45mm 1mm;
+}
+
+.dc-print-sheet-single:has(.dc-print-items-table tbody tr:nth-child(5)) .dc-print-items-table th,
+.dc-print-sheet-single:has(.dc-print-items-table tbody tr:nth-child(5)) .dc-print-items-table td {
+  padding: 0.45mm 0.45mm !important;
+}
