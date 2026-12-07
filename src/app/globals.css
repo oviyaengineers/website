@@ -770,6 +770,11 @@
 }
 
 @media screen {
+  /* The scaled frame owns the preview size, including when the bill is zoomed out. */
+  .print-preview-zoom-frame:has(.invoice-print-stage) {
+    overflow: clip;
+  }
+
   .invoice-print-page + .invoice-print-page {
     margin-top: 24px;
   }
