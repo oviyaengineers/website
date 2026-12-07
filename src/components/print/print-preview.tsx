@@ -22,6 +22,7 @@ export function PrintPreview({
   actions,
   notes,
   english = false,
+  keepZoomVisible = false,
   showBrowserFooterOption = true,
   children,
 }: {
@@ -33,26 +34,34 @@ export function PrintPreview({
   notes?: React.ReactNode;
   /** The standard buttons in English whatever the language (Billing). */
   english?: boolean;
+  /** Keep the zoom controls with the toolbar while reading the document. */
+  keepZoomVisible?: boolean;
   showBrowserFooterOption?: boolean;
   /** The document itself, in its own print stage. */
   children: React.ReactNode;
 }) {
   const BackIcon = back.close ? X : ArrowLeft;
+  const toolbar = (
+    <div className="space-y-3 border-b bg-[#f4f6f9]/95 p-4 backdrop-blur">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <Button render={<Link href={back.href} />} variant="outline">
+          <BackIcon className="h-4 w-4" /> {back.label}
+        </Button>
+        <div className="flex flex-wrap items-start justify-end gap-2">
+          {actions ?? <PrintActions english={english} />}
+          {showBrowserFooterOption && <PrintFooterOption />}
+        </div>
+      </div>
+      {notes}
+    </div>
+  );
+
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-[#f4f6f9] text-[#172033] print:static print:overflow-visible print:bg-white">
-      <div className="sticky top-0 z-10 space-y-3 border-b bg-[#f4f6f9]/95 p-4 backdrop-blur print:hidden">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <Button render={<Link href={back.href} />} variant="outline">
-            <BackIcon className="h-4 w-4" /> {back.label}
-          </Button>
-          <div className="flex flex-wrap items-start justify-end gap-2">
-            {actions ?? <PrintActions english={english} />}
-            {showBrowserFooterOption && <PrintFooterOption />}
-          </div>
-        </div>
-        {notes}
-      </div>
-      <PrintPreviewZoom>{children}</PrintPreviewZoom>
+      {!keepZoomVisible && <div className="sticky top-0 z-10 print:hidden">{toolbar}</div>}
+      <PrintPreviewZoom stickyToolbar={keepZoomVisible ? toolbar : undefined}>
+        {children}
+      </PrintPreviewZoom>
     </div>
   );
 }

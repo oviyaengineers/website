@@ -10,7 +10,13 @@ function clampZoom(value: number) {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 }
 
-export function PrintPreviewZoom({ children }: { children: ReactNode }) {
+export function PrintPreviewZoom({
+  children,
+  stickyToolbar,
+}: {
+  children: ReactNode;
+  stickyToolbar?: ReactNode;
+}) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -76,48 +82,57 @@ export function PrintPreviewZoom({ children }: { children: ReactNode }) {
     changeZoom(parsed);
   }
 
+  const controls = (
+    <div className="print-preview-zoom-controls print:hidden" role="group" aria-label="Print preview zoom">
+      <button type="button" aria-label="Zoom out" onClick={() => changeZoom(zoom - 10)}>
+        <Minus className="h-4 w-4" />
+      </button>
+      <label className="print-preview-zoom-input">
+        <span className="sr-only">Zoom percentage</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={MIN_ZOOM}
+          max={MAX_ZOOM}
+          step={5}
+          value={zoomText}
+          onChange={(event) => {
+            const value = event.target.value;
+            setZoomText(value);
+            if (value && Number.isFinite(Number(value))) {
+              fitToWidth.current = false;
+              setZoom(clampZoom(Number(value)));
+            }
+          }}
+          onBlur={commitZoom}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+          aria-label="Zoom percentage"
+        />
+        <span aria-hidden="true">%</span>
+      </label>
+      <button type="button" aria-label="Zoom in" onClick={() => changeZoom(zoom + 10)}>
+        <Plus className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => {
+        fitToWidth.current = true;
+        fit();
+      }}>
+        Fit width
+      </button>
+      <button type="button" onClick={() => changeZoom(100)}>100%</button>
+    </div>
+  );
+
   return (
     <>
-      <div className="print-preview-zoom-controls print:hidden" aria-label="Print preview zoom">
-        <button type="button" aria-label="Zoom out" onClick={() => changeZoom(zoom - 10)}>
-          <Minus className="h-4 w-4" />
-        </button>
-        <label className="print-preview-zoom-input">
-          <span className="sr-only">Zoom percentage</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={MIN_ZOOM}
-            max={MAX_ZOOM}
-            step={5}
-            value={zoomText}
-            onChange={(event) => {
-              const value = event.target.value;
-              setZoomText(value);
-              if (value && Number.isFinite(Number(value))) {
-                fitToWidth.current = false;
-                setZoom(clampZoom(Number(value)));
-              }
-            }}
-            onBlur={commitZoom}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur();
-            }}
-            aria-label="Zoom percentage"
-          />
-          <span aria-hidden="true">%</span>
-        </label>
-        <button type="button" aria-label="Zoom in" onClick={() => changeZoom(zoom + 10)}>
-          <Plus className="h-4 w-4" />
-        </button>
-        <button type="button" onClick={() => {
-          fitToWidth.current = true;
-          fit();
-        }}>
-          Fit width
-        </button>
-        <button type="button" onClick={() => changeZoom(100)}>100%</button>
-      </div>
+      {stickyToolbar ? (
+        <div className="sticky top-0 z-10 border-b bg-[#f4f6f9] print:hidden">
+          {stickyToolbar}
+          {controls}
+        </div>
+      ) : controls}
       <div className="print-preview-zoom-scroll" ref={scrollRef}>
         <div
           className="print-preview-zoom-frame"

@@ -742,10 +742,11 @@
 .invoice-print-stage {
   display: flex;
   justify-content: center;
-  padding: 24px 16px 48px;
+  padding: 20px 0 40px;
 }
 
 .invoice-print-page {
+  --print-text-color: #172033;
   position: relative;
   box-sizing: border-box;
   display: flex;
@@ -781,6 +782,7 @@
 }
 
 .invoice-letterhead .dc-print-company {
+  --print-text-color: var(--print-ink);
   font-size: 21pt;
   line-height: 1.2;
 }
@@ -792,6 +794,7 @@
 }
 
 .invoice-copy-label {
+  --print-text-color: var(--print-ink);
   position: absolute;
   top: 12px;
   right: 16px;
@@ -1359,11 +1362,8 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   padding: 0.9mm 0.9mm !important;
 }
 
-/* Every printed document in dark navy blue: text, ruled lines and table
-   borders on the delivery challan, the combined challan, the bill and the
-   printed lists, the same #10233f as the brand. Applied on screen too, so the
-   preview is the page. The CANCELLED / PREVIEW mark keeps its own faint
-   colour, and the QR code stays black so every phone can scan it. */
+/* Use the copy's ink for rules and accents. Documents can set a higher
+   contrast text color. Watermarks and QR codes use their own colors. */
 :root {
   --print-ink: #10233f;
 }
@@ -1378,7 +1378,7 @@ body:has([lang="ta"]) [data-sonner-toaster] {
   *:not(.invoice-cancelled-mark):not(.dc-print-qr-code):not(.dc-print-qr-code *):not(
     .dc-list-print th
   ):not(.dc-print-copy-stamp) {
-  color: var(--print-ink) !important;
+  color: var(--print-text-color, var(--print-ink)) !important;
   border-color: var(--print-ink) !important;
 }
 
