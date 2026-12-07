@@ -852,15 +852,6 @@
   vertical-align: top;
 }
 
-.invoice-items thead,
-.invoice-total {
-  background: color-mix(in srgb, var(--print-ink) 9%, white);
-}
-
-.invoice-items tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--print-ink) 4%, white);
-}
-
 .invoice-total {
   font-size: 15pt;
 }
@@ -920,18 +911,6 @@
   .invoice-signature {
     min-height: 21mm;
   }
-}
-
-.invoice-print-page .dc-print-logo img {
-  background-color: var(--print-ink);
-  -webkit-mask-image: url("/logo.png");
-  mask-image: url("/logo.png");
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-size: contain;
-  mask-size: contain;
 }
 
 .print-preview-zoom-controls {

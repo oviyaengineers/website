@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { PrintLetterhead } from "@/components/dc-print-sheet";
 import { InvoicePrintFit } from "@/components/invoice-print-fit";
 import { amountInWords, formatRupees, type InvoiceTotals } from "@/lib/billing";
@@ -269,6 +270,17 @@ export function InvoiceDocument({ data }: { data: InvoiceDocumentData }) {
           </table>
           <div className="invoice-signature flex flex-1 flex-col justify-between border px-4 py-3 text-center">
             <p className="font-semibold">{`For ${COMPANY}`}</p>
+            {!data.watermark && (
+              <Image
+                src="/signature.png"
+                alt="Authorised signature"
+                width={2172}
+                height={724}
+                className="mx-auto h-[10mm] w-[30mm] object-contain"
+                loading="eager"
+                unoptimized
+              />
+            )}
             <div>
               {seller?.authorized_signatory ? <p>{seller.authorized_signatory}</p> : null}
               <p className="font-semibold">{"Authorised Signatory"}</p>
