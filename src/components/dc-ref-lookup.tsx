@@ -128,10 +128,13 @@ export function DcRefLookup({
   const [mounted, setMounted] = useState(false);
   /** Matches the md breakpoint the rest of this form lays out against. */
   const [narrow, setNarrow] = useState(false);
-  const [inlineSlot, setInlineSlot] = useState<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const queryKey = `${number.trim()}|${date.trim()}`;
+  const inlineSlot =
+    mounted && inlineSlotId && typeof document !== "undefined"
+      ? document.getElementById(inlineSlotId)
+      : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -171,12 +174,6 @@ export function DcRefLookup({
     const raf = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(raf);
   }, []);
-
-  // Resolved by id rather than handed down as a ref: an inline ref callback
-  // is re-attached on every render, and setting state from it loops.
-  useEffect(() => {
-    setInlineSlot(inlineSlotId ? document.getElementById(inlineSlotId) : null);
-  }, [inlineSlotId, mounted, narrow]);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 767px)");
